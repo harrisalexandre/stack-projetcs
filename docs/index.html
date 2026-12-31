@@ -30,7 +30,7 @@ dialog{width:min(1040px,96vw);max-height:92vh;border:0;border-radius:14px;paddin
 .modal{display:grid;grid-template-columns:1fr 300px;gap:18px;padding:18px}.modal aside{width:auto;background:var(--creme);color:var(--texto);border:1px solid var(--borda);border-radius:10px;gap:0;padding:12px}
 label{display:block;font-size:12px;font-weight:600;margin:10px 0 3px}label input,label textarea,label select{width:100%;margin-top:3px;font-weight:400}
 .item{display:flex;gap:8px;align-items:center;margin:4px 0}.linha{border-top:1px solid var(--borda);padding:7px 0;white-space:pre-wrap}.rodape{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
-.falta{background:#fdf0e0;border:1px solid var(--ouro);border-radius:8px;padding:8px 12px;margin-top:10px}
+.link{display:flex;gap:8px;margin-bottom:12px}.link input{flex:1;font-size:17px;padding:12px}.falta{background:#fdf0e0;border:1px solid var(--ouro);border-radius:8px;padding:8px 12px;margin-top:10px}
 .ctx{white-space:pre-wrap;max-width:860px}.ctx h3{margin:14px 0 0;color:var(--floresta)}
 @media(max-width:820px){body{display:block}aside{width:auto;flex-direction:row;overflow-x:auto;padding:8px}.marca,aside hr{display:none}.modal{grid-template-columns:1fr}main{padding:12px}}
 </style>
@@ -60,6 +60,29 @@ const chave=()=>{try{return localStorage.getItem('quadro-chave')}catch{return nu
 const b64=s=>{let t='';for(const x of new TextEncoder().encode(s))t+=String.fromCharCode(x);return btoa(t)},deb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
 async function gh(cam,op,ramo=RAMO){const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${cam}?ref=${ramo}`,{cache:'no-store',...op,headers:{Authorization:'Bearer '+chave(),Accept:'application/vnd.github+json'}});if(!r.ok){const e=new Error('GitHub respondeu '+r.status);e.status=r.status;throw e}return r.json()}
 async function carrega(){if(window.PREVIA)D=PREVIA.dados;else if(chave())try{D=JSON.parse(deb64((await gh(ARQ)).content));erro=''}catch(e){erro=e.message}pinta()}
+/* lê o repositório e devolve o projeto já montado */
+async function leRepo(url){
+ const m=String(url).trim().match(/(?:github\.com[\/:])?([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[\/?#].*)?$/);if(!m)throw new Error('Link inválido');
+ const base=`https://api.github.com/repos/${m[1]}/${m[2]}`,api=async(c,ou)=>{const r=await fetch(base+c,{headers:{Authorization:'Bearer '+chave(),Accept:'application/vnd.github+json'}});if(r.ok)return r.json();if(ou!==undefined)return ou;throw new Error(r.status===404?'A chave não enxerga esse repositório':'GitHub respondeu '+r.status)};
+ const r=await api(''),ramos=(await api('/branches?per_page=100',[])).map(b=>b.name),dev=['desenv','develop','dev'].find(b=>ramos.includes(b))||r.default_branch;
+ const [ling,issues,arv]=await Promise.all([api('/languages',{}),api('/issues?state=open&per_page=100',[]),api(`/git/trees/${encodeURIComponent(dev)}?recursive=1`,{tree:[]})]);
+ const arq=arv.tree.filter(x=>x.type==='blob').map(x=>x.path),tem=re=>arq.some(a=>re.test(a)),cards=[];
+ const novo=(titulo,desc,tag,pri=2)=>cards.push({id:'r'+Date.now()+'-'+cards.length,num:101+cards.length,col:'backlog',titulo,desc,tag,pri,criterios:[],coment:[]});
+ for(const i of issues)novo(i.title,(i.body||'').slice(0,600),i.pull_request?'pull request':'issue',1);
+ for(const a of arq.filter(a=>/(todo|roadmap|pendencias|auditoria)[^/]*\.md$/i.test(a)).slice(0,4)){const f=await api(`/contents/${a.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(dev)}`,null);
+  if(f?.content)for(const x of deb64(f.content).match(/^\s*[-*] \[ \] .+$/gm)?.slice(0,30)||[])novo(x.replace(/^\s*[-*] \[ \] /,'').replace(/\*\*/g,'').slice(0,120),'De '+a,'pendência')}
+ if(!tem(/^readme/i))novo('Criar o README','','falta');
+ if(!tem(/(^|\/)(tests?|spec|__tests__)\/|[._-](test|spec)\.|(^|\/)test[^/]*\.gd$|teste/i))novo('Criar testes','','falta');
+ if(!tem(/^\.gitignore$/))novo('Criar o .gitignore','','falta',3);
+ if(!tem(/^(CLAUDE|AGENTS)\.md$/i))novo('Escrever as regras para os agentes','','falta',1);
+ return {slug:r.name.toLowerCase()+'-'+Date.now().toString(36),nome:r.name,desc:r.description||'',repo:r.html_url.replace('https://',''),ramo:r.default_branch,ramoDev:dev,tec:Object.keys(ling).slice(0,4).join(', '),estado:'play',analisar:true,cards}}
+async function adiciona(url){
+ const ja=D.projetos.find(p=>url.toLowerCase().replace(/\.git$|\/$/g,'').endsWith(p.repo.split('/').slice(1).join('/').toLowerCase()));
+ if(ja){slug=ja.slug;tela='projeto';aba='kanban';return pinta()}
+ if(!chave()){erro='Falta a chave de acesso.';return pinta()}
+ erro='Lendo o repositório…';pinta();
+ try{const p=await leRepo(url);erro='';muda('adicionou '+p.nome,d=>{if(!d.projetos.some(x=>x.slug===p.slug))d.projetos.push(p)});slug=p.slug;tela='projeto';aba='kanban'}catch(e){erro=e.message}
+ pinta()}
 let fila=Promise.resolve();
 /* cada mudança é reaplicada sobre a versão mais nova do arquivo */
 function muda(texto,f){const ev={quando:new Date().toISOString(),quem:'Alexandre',projeto:slug,texto},g=d=>{f(d);d.atividade=[ev,...d.atividade].slice(0,300)};g(D);pinta();if(window.PREVIA)return;
@@ -76,7 +99,7 @@ function projeto(){const p=P(),L=p.cards.filter(c=>JSON.stringify(c).toLowerCase
   <div class="quadro">${COLS.map(([k,t,cor])=>{const l=L.filter(c=>c.col===k).sort((a,b)=>a.pri-b.pri);return `<section class="col" data-c="${k}" style="--c:${cor}"><h3>${t}<span>${l.length}</span></h3><div class="lista">${l.map(card).join('')}<button class="mais" data-novo="${k==='afazer'?'afazer':'backlog'}">+ Adicionar issue</button></div></section>`}).join('')}</div>`;
  else if(aba==='issues')corpo=`<table><thead><tr><th>#</th><th>Título</th><th>Coluna</th><th>Prioridade</th><th>Agente</th></tr></thead><tbody>${L.sort((a,b)=>b.num-a.num).map(c=>`<tr data-id="${esc(c.id)}"><td>${+c.num}</td><td>${esc(c.titulo)}</td><td>${COLS.find(x=>x[0]===c.col)?.[1]}</td><td>P${+c.pri}</td><td>${esc(c.agente)}</td></tr>`).join('')}</tbody></table>`;
  else if(aba==='agentes')corpo=agentes([p]);
- else if(aba==='agendamentos')corpo='<div class="caixa">Agendador ainda não ligado (etapa 6). Nada é executado em horário marcado.</div>';
+ else if(aba==='agendamentos')corpo='<div class="caixa">Em breve.</div>';
  else if(aba==='atividade')corpo=eventos(D.atividade.filter(a=>a.projeto===p.slug));
  else if(aba==='contexto')corpo='<div class="caixa ctx" id="ctx">Carregando…</div>';
  else corpo=`<form class="caixa" id="cfg">${campos(p)}<div class="rodape"><button type="button" id="apaga">Arquivar projeto</button><button class="p">Salvar</button></div></form>`;
@@ -88,18 +111,18 @@ function projeto(){const p=P(),L=p.cards.filter(c=>JSON.stringify(c).toLowerCase
   <nav class="abas">${[['kanban','Kanban'],['issues',`Issues (${p.cards.length})`],['agentes','Agentes'],['agendamentos','Agendamentos'],['atividade','Atividade'],['contexto','Contexto'],['config','Configurações']].map(([k,t])=>`<button data-aba="${k}" class="${aba===k?'on':''}">${t}</button>`).join('')}</nav>${corpo}`}
 function campos(p={}){return [['nome','Nome'],['desc','Descrição'],['repo','URL do repositório'],['ramo','Branch principal'],['ramoDev','Branch de desenvolvimento'],['tec','Tecnologias'],['pasta','Diretório local'],['maquina','Máquina responsável']].map(([k,t])=>`<label>${t}<input name="${k}" value="${esc(p[k])}" ${k==='nome'?'required':''}></label>`).join('')}
 function agentes(ps){const m={};for(const p of ps)for(const c of p.cards)if(c.agente&&c.agente!=='Alexandre')(m[c.agente]??=[]).push(c);
- return `<div class="caixa">Estado ao vivo, máquina e logs ainda não estão ligados (etapa 3). Abaixo, o que o quadro registra para cada agente.</div><div class="nums" style="margin-top:10px">${Object.entries(m).map(([a,L])=>`<div class="num"><b>${esc(a)}</b>Fazendo: ${L.filter(c=>c.col==='fazendo').map(c=>esc(c.titulo)).join(' · ')||'nada'}<br>Na fila: ${L.filter(c=>c.col==='afazer').length} · Feitas: ${L.filter(c=>c.col==='feito').length}</div>`).join('')}</div>`}
+ return `<div class="caixa">Estado ao vivo em breve.</div><div class="nums" style="margin-top:10px">${Object.entries(m).map(([a,L])=>`<div class="num"><b>${esc(a)}</b>Fazendo: ${L.filter(c=>c.col==='fazendo').map(c=>esc(c.titulo)).join(' · ')||'nada'}<br>Na fila: ${L.filter(c=>c.col==='afazer').length} · Feitas: ${L.filter(c=>c.col==='feito').length}</div>`).join('')}</div>`}
 function corpoPag(){
  if(tela==='projeto'&&P())return projeto();
  if(tela==='agentes')return agentes(D.projetos);
- if(tela==='projetos')return `<div class="nums">${D.projetos.map(p=>`<div class="num" data-proj="${esc(p.slug)}" style="cursor:pointer"><b>${esc(p.nome)}</b>${esc(p.desc)}<br>${p.cards.length} issues</div>`).join('')}</div><form class="caixa" id="novoProj"><h3>Novo projeto</h3>${campos({ramo:'main'})}<div class="rodape"><button class="p">Cadastrar</button></div></form>`;
- if(tela!=='dashboard')return `<div class="caixa">Ainda não ligado. Previsto para a etapa ${ETAPA[tela]}.</div>`;
+ if(tela==='projetos')return `<form class="caixa link" id="novoProj"><input name="url" placeholder="Cole o link do repositório" required><button class="p">Adicionar</button></form><div class="nums">${D.projetos.map(p=>`<div class="num" data-proj="${esc(p.slug)}" style="cursor:pointer"><b>${esc(p.nome)}</b>${esc(p.tec||p.desc)}<br>${p.cards.filter(c=>c.col!=='feito').length} em aberto</div>`).join('')}</div>`;
+ if(tela!=='dashboard')return `<div class="caixa">Em breve.</div>`;
  const T=todos(),f=k=>T.filter(c=>c.col===k),val=f('validar');
  return `<div class="nums">${num(D.projetos.filter(p=>(p.estado||'play')==='play').length,'Projetos ativos')}${num(D.projetos.length-D.projetos.filter(p=>(p.estado||'play')==='play').length,'Pausados')}${num(f('fazendo').length,'Issues em execução')}${num(f('feito').length,'Concluídas')}${num('–','Falhas (não ligado)')}${num('–','Máquinas (não ligado)')}${num('–','Agendadas (não ligado)')}</div>
   <div class="caixa"><h3>Aguardando tua validação</h3>${val.map(c=>`<div class="linha" data-abrir="${esc(c.id)}" data-de="${esc(c._p.slug)}" style="cursor:pointer">#${+c.num} ${esc(c.titulo)} · ${esc(c._p.nome)}</div>`).join('')||'<p>Nada.</p>'}</div><br><div class="caixa"><h3>Atividade recente</h3>${eventos(D.atividade.slice(0,12))}</div>`}
 function pinta(){
  $('#lado').innerHTML=`<div class="marca">${ico('M2 21L12 3l10 18M7 21l5-9 5 9')}<div>STACK<br><span>PROJECTS</span></div></div>`+MENU.map(m=>m?`<button data-tela="${m[0]}" class="${tela===m[0]||(m[0]==='projetos'&&tela==='projeto')?'on':''}" style="${LIGADO.includes(m[0])?'':'opacity:.55'}">${ico(m[2])}${m[1]}</button>`:'<hr>').join('')+'<hr><button id="key">Chave de acesso</button>';
- $('#pag').innerHTML=`<div class="topo"><div><h1>Central de Projetos</h1><small>Orquestração, execução e acompanhamento</small></div><input id="busca" placeholder="Buscar issues" value="${esc(busca)}"></div>
+ $('#pag').innerHTML=`<div class="topo"><div><h1>Central de Projetos</h1></div><input id="busca" placeholder="Buscar issues" value="${esc(busca)}"></div>
  ${erro?`<div id="aviso">${esc(erro)}</div>`:window.PREVIA?'<div id="aviso">Prévia local: o que mudar aqui não é salvo.</div>':chave()?'':'<div id="aviso">Clique em "Chave de acesso" para ver e editar.</div>'}${corpoPag()}`;
  if(tela==='projeto'&&aba==='contexto')contexto()}
 async function contexto(){let t;try{t=window.PREVIA?PREVIA.roteiro:deb64((await gh('docs/ROTEIRO-CAP1.md',{},P().ramoDev)).content)}catch(e){t='Sem acesso ao contexto. '+e.message}
@@ -139,8 +162,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#dlg'))return;const t
  else if(t('#key')){const k=prompt('Cole a chave do GitHub (fica só neste navegador). Vazio apaga.');if(k!==null){k?localStorage.setItem('quadro-chave',k.trim()):localStorage.removeItem('quadro-chave');D={projetos:[],atividade:[]};carrega()}}
  else if(x=t('[data-id]'))abre(x.dataset.id)});
 document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='cfg'&&f.id!=='novoProj')return;e.preventDefault();const v=Object.fromEntries(new FormData(f));
- if(f.id==='cfg')muda('mudou as configurações',d=>Object.assign(P(d),v));
- else{const s=v.nome.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-')+'-'+Date.now().toString(36);muda('cadastrou '+v.nome,d=>d.projetos.push({slug:s,...v,cards:[]}));slug=s;tela='projeto';aba='kanban';pinta()}});
+ if(f.id==='cfg')muda('mudou as configurações',d=>Object.assign(P(d),v));else adiciona(v.url)});
 document.addEventListener('input',e=>{if(e.target.id!=='busca')return;busca=e.target.value;pinta();const i=$('#busca');i.focus();i.setSelectionRange(busca.length,busca.length)});
 document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.card');if(c)e.dataTransfer.setData('text',c.dataset.id)});
 document.addEventListener('dragover',e=>{const s=e.target.closest('.col');if(s){e.preventDefault();s.classList.add('sobre')}});
