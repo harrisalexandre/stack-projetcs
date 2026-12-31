@@ -112,6 +112,15 @@ dialog{width:min(1120px,94vw);height:min(90vh,820px);border-radius:14px;backgrou
 @media(max-width:1500px){aside{width:204px}}@media(max-width:1100px){.painel{grid-template-columns:1fr}}
 @media(max-width:900px){body{display:block;height:auto;overflow:auto}aside{width:auto;flex-direction:row;overflow-x:auto;padding:8px;align-items:center}.marca,.versao small,aside hr{display:none}aside button{white-space:nowrap}main{padding:10px}.nums{grid-template-columns:repeat(2,1fr)}.quadro{grid-template-columns:repeat(5,82vw);min-height:70vh}.heroi{flex-wrap:wrap}.ctrl{margin-left:0}.heroi .lamp{display:none}.busca{width:100%}.corpo{grid-template-columns:1fr;overflow:auto}.esq,.dir{overflow:visible}.meta4{grid-template-columns:1fr 1fr}.duas{display:block}.prog,.ctximg{width:100%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+button:active:not(:disabled){transform:scale(.97);filter:brightness(.94)}button:disabled{opacity:.6;cursor:progress}
+.ec{display:block;color:#a5281b;font-size:12px;margin:4px 0 0}[aria-invalid=true]{border-color:#c0392b!important}
+#passos{position:fixed;inset:0;background:#0b2a1f8c;display:flex;align-items:center;justify-content:center;z-index:25}#passos>div{width:min(440px,92vw);background:#fdfcf9;border-radius:14px;padding:20px 22px;box-shadow:0 24px 70px #04130d66}#passos h3{margin:0 0 12px;font-size:15px}
+.passo{display:flex;gap:11px;padding:7px 0;color:var(--m)}.passo i{width:18px;height:18px;border-radius:18px;border:2px solid var(--b);flex:none;font:700 11px/14px system-ui;font-style:normal;text-align:center;margin-top:1px}.passo small{display:block;font-size:11.5px}
+.passo.agora{color:var(--t);font-weight:600}.passo.agora i{border-color:var(--o);border-top-color:var(--f);animation:gira .8s linear infinite}.passo.ok{color:var(--t)}.passo.ok i{background:var(--ok);border-color:var(--ok);color:#fff}.passo.erro i{background:#c0392b;border-color:#c0392b;color:#fff}@keyframes gira{to{transform:rotate(360deg)}}#passos .acoes{display:flex;justify-content:flex-end;margin-top:12px}
+.esq2{background:linear-gradient(90deg,#ece7dd,#f5f2ea,#ece7dd);background-size:200% 100%;animation:brilho 1.4s linear infinite;border-radius:12px;flex:none}@keyframes brilho{to{background-position:-200% 0}}
+details.mais2>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--m);padding:6px 0}details.mais2[open]>summary{margin-bottom:8px}.nova{margin:0 8px 8px}.nova input{width:100%}
+.fila{background:#fdf3e2;border:1px solid var(--o);border-radius:10px;padding:8px 14px;font-size:12px;flex:none}
+@media(prefers-reduced-motion:reduce){.passo.agora i,.esq2{animation:none}}
 </style>
 <aside id="lado"></aside><main id="pag"></main><dialog id="dlg"></dialog><div id="toast" hidden></div>
 <script id="nucleo">
@@ -139,7 +148,7 @@ const GH='<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0a8 8 0 00-2.
 const COLV={backlog:['camadas','#efe6da','#f3f0ea','#6d6a5e'],afazer:['lista','#dfe6f4','#e4ebf8','#2f55a4'],fazendo:['raio','#fde3bd','#fbeedb','#b4691c'],validar:['lupa','#e7dbf2','#f0e7f8','#6a3a96'],feito:['certo','#dbefd7','#e2f1df','#2f7a46']};
 const CORT=['#dcefe2','#fbe3bd','#d5e8f3','#f0e0f0','#e9e4d6'],corT=t=>CORT[[...t].reduce((a,c)=>a+c.charCodeAt(0),0)%CORT.length];
 const PCOR=['#c0392b','#b4691c','#2f6fb0','#7d786d'],NOMEP=['P0 · Crítica','P1 · Alta','P2 · Média','P3 · Baixa'];
-let D={projetos:[],atividade:[]},tela='inicio',slug=null,aba='kanban',subaba='atividade',busca='',erroChave='',trocando=false,pronto=false,aberto=null,editando=false;
+let maisAberto=null,ajustando=false,D={projetos:[],atividade:[]},tela='inicio',slug=null,aba='kanban',subaba='atividade',busca='',erroChave='',trocando=false,pronto=false,aberto=null,editando=false;
 const chave=()=>{try{return localStorage.getItem('quadro-chave')}catch{return null}};
 const b64=s=>{let t='';for(const x of new TextEncoder().encode(s))t+=String.fromCharCode(x);return btoa(t)},deb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
 let tt;function aviso(t){const e=$('#toast');e.textContent=t;e.hidden=false;($('#dlg').open?$('#dlg'):document.body).append(e);clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,6000)}
@@ -151,23 +160,32 @@ const cache={};
 function arquivo(cam){return cache[cam]??=window.PREVIA?Promise.resolve(PREVIA.arte?.[cam]||''):fetch(url(cam,RAMO),{headers:{Authorization:'Bearer '+chave(),Accept:'application/vnd.github.raw+json'}}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(/\.png$/i.test(cam)?new Blob([b],{type:'image/png'}):/\.jpe?g$/i.test(cam)?new Blob([b],{type:'image/jpeg'}):b)).catch(()=>{delete cache[cam];return ''})}
 function pinturas(){for(const e of document.querySelectorAll('[data-arte]'))arquivo(e.dataset.arte).then(u=>{if(!u)return;if(e.tagName==='IMG')e.src=u;else e.style.backgroundImage=`url("${u}")`})}
 const ehImg=c=>/\.(png|jpe?g|webp|gif)$/i.test(c||'');
+const esq=(a,extra='')=>`<div class="esq2" style="height:${a}px;${extra}"></div>`;
+function esqueleto(){$('#pag').innerHTML=`${esq(45)}${esq(112)}${esq(36)}${esq(58)}<div class="quadro">${esq(420).repeat(5)}</div>`}
 async function carrega(){
+ if(!pronto&&!window.PREVIA&&chave())esqueleto();
  if(window.PREVIA){D=PREVIA.dados;pronto=true}
  else if(chave())try{D=JSON.parse(deb64((await gh(ARQ)).content));pronto=true;erroChave=''}catch(e){if([401,403,404].includes(e.status)){pronto=false;erroChave=e.message}else aviso('Sem conexão: '+e.message)}
  pinta()}
 let fila=Promise.resolve();
 /* cada mudança é reaplicada sobre a versão mais nova do arquivo */
-function muda(texto,f,card){const ev={quando:new Date().toISOString(),quem:'Alexandre',projeto:slug,card,texto},g=d=>{f(d);d.atividade=[ev,...d.atividade].slice(0,300)};g(D);pinta();if($('#dlg').open)modal();if(window.PREVIA)return;
- fila=fila.then(async()=>{for(let i=0;i<4;i++)try{const a=await gh(ARQ),d=JSON.parse(deb64(a.content));g(d);await gh(ARQ,{method:'PUT',body:JSON.stringify({branch:RAMO,message:'quadro: '+texto,sha:a.sha,content:b64(JSON.stringify(d,null,1))})});D=d;break}catch(e){if(e.status!==409||i===3){aviso('Não salvou. '+e.message);break}}pinta()})}
+function muda(texto,f,card){const antes=JSON.stringify(D),ev={quando:new Date().toISOString(),quem:'Alexandre',projeto:slug,card,texto},g=d=>{f(d);d.atividade=[ev,...d.atividade].slice(0,300)};g(D);pinta();if($('#dlg').open)modal();if(window.PREVIA)return Promise.resolve(true);
+ return fila=fila.then(async()=>{for(let i=0;i<4;i++)try{const a=await gh(ARQ),d=JSON.parse(deb64(a.content));g(d);await gh(ARQ,{method:'PUT',body:JSON.stringify({branch:RAMO,message:'quadro: '+texto,sha:a.sha,content:b64(JSON.stringify(d,null,1))})});D=d;pinta();return true}catch(e){if(e.status!==409||i===3){try{D=JSON.parse(deb64((await gh(ARQ)).content))}catch{D=JSON.parse(antes)}pinta();if($('#dlg').open)modal();aviso('Não salvou, desfiz: '+texto+'. '+e.message);return false}}})}
 const P=d=>(d||D).projetos.find(p=>p.slug===slug),acha=(d,id)=>P(d)?.cards.find(c=>c.id===id),nomeCol=k=>COLS.find(x=>x[0]===k)[1];
 const hora=s=>new Date(s).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),agoraBR=()=>new Date().toLocaleString('pt-BR'),dia=s=>s?new Date(s).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}):'';
 const etqs=c=>c.tags||(c.tag?[c.tag]:[]);
+/* aceita o repositório colado de qualquer jeito */
+function repoDe(s){const m=String(s).trim().replace(/^git clone\s+/,'').replace(/^git@github\.com:/,'').replace(/^(https?:\/\/)?(www\.)?github\.com\//i,'').replace(/[?#].*$/,'').match(/^([\w.-]+)\/([\w.-]+?)(\.git)?(\/(tree|blob|pulls?|issues|actions|settings|commits)\b.*|\/)?$/);return m?[m[1],m[2]]:null}
+const chaveDe=s=>(String(s).match(/(github_pat_\w+|gh[pousr]_\w+)/)||[])[1]||String(s).replace(/[\s"']/g,'');
+const estimativa=s=>String(s||'').trim().replace(/^(\d+(?:[.,]\d+)?)\s*(h|hrs?|horas?)?$/i,'$1 h').replace(/^(\d+(?:[.,]\d+)?)\s*(d|dias?)$/i,'$1 d');
+const titulos=s=>String(s||'').replace(/\s+/g,' ').trim();
 /* lê o repositório e devolve o projeto já montado */
-async function leRepo(url){
- const m=String(url).trim().match(/(?:github\.com[\/:])?([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[\/?#].*)?$/);if(!m)throw new Error('Link inválido');
- const base=`https://api.github.com/repos/${m[1]}/${m[2]}`,api=async(c,ou)=>{const r=await fetch(base+c,{headers:{Authorization:'Bearer '+chave(),Accept:'application/vnd.github+json'}});if(r.ok)return r.json();if(ou!==undefined)return ou;throw new Error(r.status===404?'A chave não enxerga esse repositório':'GitHub respondeu '+r.status)};
+async function leRepo(url,sinal,passo=()=>{}){
+ const m=repoDe(url);if(!m)throw new Error('Link inválido. Exemplo: github.com/usuario/projeto');
+ const base=`https://api.github.com/repos/${m[0]}/${m[1]}`,api=async(c,ou)=>{const r=await fetch(base+c,{signal:sinal,headers:{Authorization:'Bearer '+chave(),Accept:'application/vnd.github+json'}});if(r.ok)return r.json();if(ou!==undefined)return ou;throw new Error(r.status===404?'A chave não enxerga esse repositório. Inclua-o em Repository access.':'GitHub respondeu '+r.status)};
  const r=await api(''),ramos=(await api('/branches?per_page=100',[])).map(b=>b.name),dev=['desenv','develop','dev'].find(b=>ramos.includes(b))||r.default_branch;
  const [ling,issues,arv]=await Promise.all([api('/languages',{}),api('/issues?state=open&per_page=100',[]),api(`/git/trees/${encodeURIComponent(dev)}?recursive=1`,{tree:[]})]);
+ passo(1);
  const arq=arv.tree.filter(x=>x.type==='blob').map(x=>x.path),tem=re=>arq.some(a=>re.test(a)),cards=[];
  const novo=(titulo,desc,tag,pri=2)=>cards.push({id:'r'+Date.now()+'-'+cards.length,num:101+cards.length,col:'backlog',titulo,desc,tag,pri,criterios:[],coment:[]});
  for(const i of issues)novo(i.title,(i.body||'').slice(0,600),i.pull_request?'pull request':'issue',1);
@@ -178,15 +196,46 @@ async function leRepo(url){
  if(!tem(/^\.gitignore$/))novo('Criar o .gitignore','','falta',3);
  if(!tem(/^(CLAUDE|AGENTS)\.md$/i))novo('Escrever as regras para os agentes','','falta',1);
  return {slug:r.name.toLowerCase()+'-'+Date.now().toString(36),nome:r.name,desc:r.description||'',repo:r.html_url.replace('https://',''),ramo:r.default_branch,ramoDev:dev,tec:Object.keys(ling).slice(0,4).join(', '),estado:'play',analisar:true,cards}}
+/* cria .stack-projects/ num ramo próprio: não mexe na main nem sobrescreve o que já existe */
+const PASTA=p=>({'PROJECT.md':`# ${p.nome}\n\n${p.desc||''}\n\n- Repositório: ${p.repo}\n- Ramo principal: ${p.ramo}\n- Ramo de trabalho: ${p.ramoDev}\n- Tecnologias: ${p.tec}\n`,
+ 'agents.md':'# Agentes\n\nOs agentes leem PROJECT.md, workflow.md e validation.md antes de trabalhar. Cada tarefa num ramo próprio.\n',
+ 'workflow.md':'# Fluxo\n\nBacklog > A fazer > Fazendo > Pra ti validar > Feito\n',
+ 'validation.md':'# Validação\n\n- Para validar: critérios marcados, testes, evidências e relatório.\n- Para concluir: aprovação humana.\n',
+ 'context/README.md':'Contexto do projeto.\n','history/README.md':'Histórico das entregas.\n'});
+async function configura(p,sinal,nota){
+ const m=repoDe(p.repo),base=`https://api.github.com/repos/${m[0]}/${m[1]}`,req=(c,op)=>fetch(base+c,{signal:sinal,cache:'no-store',...op,headers:{Authorization:'Bearer '+chave(),Accept:'application/vnd.github+json'}});
+ const exige=r=>{if(!r.ok)throw new Error(r.status===403||r.status===404?'A chave não pode gravar nesse repositório (Contents: Read and write).':'GitHub respondeu '+r.status);return r};
+ if((await req('/git/ref/heads/stack-projects')).status===404){const de=await(await exige(await req('/git/ref/heads/'+p.ramo))).json();exige(await req('/git/refs',{method:'POST',body:JSON.stringify({ref:'refs/heads/stack-projects',sha:de.object.sha})}))}
+ const arqs=Object.entries(PASTA(p));let criados=0;
+ for(let i=0;i<arqs.length;i++){const[n,t]=arqs[i],c='/contents/.stack-projects/'+n;nota(`${i+1} de ${arqs.length}: ${n}`);
+  const ja=await req(c+'?ref=stack-projects');if(ja.ok)continue;if(ja.status!==404)exige(ja);
+  exige(await req(c,{method:'PUT',body:JSON.stringify({branch:'stack-projects',message:'stack-projects: '+n+' [skip ci]',content:b64(t)})}));criados++}
+ return criados?`${criados} arquivos no ramo stack-projects`:'já existia, nada sobrescrito'}
+let tarefa=null;
+function passos(){let e=$('#passos');if(!tarefa)return e?.remove();if(!e){e=document.createElement('div');e.id='passos';document.body.append(e)}
+ e.innerHTML=`<div role="status"><h3>${esc(tarefa.titulo)}</h3>${tarefa.passos.map(x=>`<div class="passo ${x.s}"><i>${x.s==='ok'?'✓':x.s==='erro'?'!':''}</i><div>${x.t}<small>${esc(x.nota)}</small></div></div>`).join('')}<div class="acoes">${tarefa.fim?'<button class="p" data-tarefa="fim">'+(tarefa.ok?'Abrir o projeto':'Fechar')+'</button>':'<button data-tarefa="cancela">Cancelar</button>'}</div></div>`}
+function etapa(i,s,nota=''){Object.assign(tarefa.passos[i],{s,nota});passos()}
 async function adiciona(url){
- const ja=D.projetos.find(p=>url.toLowerCase().replace(/\.git$|\/$/g,'').endsWith(p.repo.split('/').slice(1).join('/').toLowerCase()));
- if(ja){slug=ja.slug;tela='projeto';aba='kanban';return pinta()}
- if(!chave()){return aviso('Conecte primeiro.')}
- aviso('Lendo o repositório…');
- try{const p=await leRepo(url);muda('adicionou '+p.nome,d=>{if(!d.projetos.some(x=>x.slug===p.slug))d.projetos.push(p)});slug=p.slug;tela='projeto';aba='kanban'}catch(e){aviso(e.message)}
- pinta()}
-
-
+ const m=repoDe(url);if(!m)return aviso('Link inválido.');
+ const ja=D.projetos.find(p=>repoDe(p.repo)?.join('/').toLowerCase()===m.join('/').toLowerCase());
+ if(ja){slug=ja.slug;tela='projeto';aba='kanban';aviso('Esse projeto já está no quadro.');return pinta()}
+ if(!chave())return aviso('Conecte primeiro.');
+ if(tarefa)return;
+ const ctrl=new AbortController;let at=0;
+ tarefa={titulo:'Adicionando '+m[1],ctrl,fim:false,ok:false,passos:['Lendo o repositório','Montando os cards','Criando a configuração no projeto','Salvando no teu quadro','Chamando os agentes'].map(t=>({t,s:'',nota:''}))};
+ const vai=(i,nota)=>{if(i>at)etapa(at,'ok',tarefa.passos[at].nota);at=i;etapa(i,'agora',nota)};
+ try{vai(0,'Código, issues e pull requests');
+  const p=await leRepo(url,ctrl.signal,()=>vai(1));
+  vai(1,p.cards.length+' cards encontrados');
+  vai(2);let cfg;try{cfg=await configura(p,ctrl.signal,n=>etapa(2,'agora',n))}catch(e){if(e.name==='AbortError')throw e;etapa(2,'erro',e.message);cfg=null}
+  if(ctrl.signal.aborted)throw new DOMException('','AbortError');
+  if(cfg)etapa(2,'agora',cfg);p.config=!!cfg;
+  if(tarefa.passos[2].s!=='erro')etapa(2,'ok',cfg);at=3;etapa(3,'agora');slug=p.slug;
+  if(!await muda('adicionou '+p.nome,d=>{if(!d.projetos.some(x=>x.slug===p.slug))d.projetos.push(p)}))throw new Error('Não consegui salvar no quadro.');
+  etapa(3,'ok');etapa(4,'ok','Pedido enviado. O gerente analisa o projeto com a sessão dele aberta.');
+  tarefa.ok=true;tela='projeto';aba='kanban';pinta()}
+ catch(e){etapa(at,'erro',e.name==='AbortError'?'Cancelado. O projeto não entrou no quadro.':e.message)}
+ tarefa.fim=true;passos()}
 const eventos=L=>L.length?L.map(a=>`<div class="ev"><div><b>${esc(a.quem)}</b> ${esc(a.texto)}<small>${hora(a.quando)}</small></div></div>`).join(''):'<div class="vazio">Nada ainda.</div>';
 const tag=t=>`<span class="tag" style="--k:${corT(t)}">${esc(t)}</span>`;
 function card(c){const k=c.criterios||[],ok=k.filter(x=>x.ok).length,pct=k.length?Math.round(ok/k.length*100):0,andando=c.col==='fazendo'||c.col==='validar';
@@ -214,6 +263,7 @@ function projeto(){const p=P(),C=p.cards,est=p.estado||'play',n=k=>C.filter(c=>c
  const repo=(p.repo||'').replace(/^https:\/\//,'');
  return `<div class="heroi" ${p.banner?`data-arte="${esc(p.banner)}"`:''}>${p.capa?`<img class="lamp" data-arte="${esc(p.capa)}" alt="">`:''}<div><h1>${esc(p.nome)}</h1><p>${esc(p.desc||p.tec)}</p><a href="https://${esc(repo)}" target="_blank" rel="noopener">${GH}${esc(repo.replace('github.com/',''))} ${ico('fora')}</a></div>
  <div class="ctrl"><button data-est="play" class="${est==='play'?'on':''}">${ico('play')}${est==='play'?'Em execução':'Retomar'}</button><button data-est="pause" class="${est==='pause'?'on':''}" title="Pausar">${ico('pausa')}</button><button data-est="stop" class="${est==='stop'?'on':''}" title="Parar">${ico('para')}</button><button data-aba="config" title="Configurações">${ico('tres')}</button></div></div>
+ ${p.analisar?'<div class="fila">Na fila para análise dos agentes. Os cards abaixo vieram da leitura do repositório.</div>':''}
  <nav>${[['kanban','Kanban','kanban'],['issues',`Issues (${C.length})`,'lista'],['agentes',`Agentes (${ag})`,'pessoas'],['agendamentos','Agendamentos','cal'],['atividade','Atividade','atv'],['config','Configurações','eng']].map(([k,t,i])=>`<button data-aba="${k}" class="${aba===k?'on':''}">${ico(i)}${t}</button>`).join('')}</nav>${corpo}`}
 const paginaChave=()=>`<div class="centro"><h1>Conectar ao GitHub</h1><p>Só na primeira vez, neste navegador.</p><ol><li><a href="${NOVA_CHAVE}" target="_blank" rel="noopener"><u>Criar a chave no GitHub</u></a> (já vem com as permissões marcadas).</li><li>Em <b>Repository access</b>, marque <b>${esc(REPO.split('/')[1])}</b> e os projetos que quiser acompanhar.</li><li>Gere, copie e cole aqui:</li></ol><form id="conecta"><input name="k" type="password" placeholder="github_pat_…" autocomplete="off" required><button class="p">Conectar</button></form>${erroChave?`<p class="erro">${esc(erroChave)}</p>`:''}</div>`;
 const todos=()=>D.projetos.flatMap(p=>p.cards.map(c=>({...c,_p:p})));
@@ -240,13 +290,13 @@ function pinta(){const ok=pronto&&!trocando,ideias=todos().filter(c=>c.col==='ba
 async function contexto(){let t;try{t=window.PREVIA?PREVIA.roteiro:deb64((await gh('docs/ROTEIRO-CAP1.md',{},P().ramoDev)).content)}catch{t='Este projeto ainda não tem contexto salvo.'}
  const el=$('#ctx');if(el)el.innerHTML=esc(t).replace(/^#+ (.*)$/gm,'<h3>$1</h3>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}
 const msg=t=>({de:'Alexandre',em:agoraBR(),texto:t}),novoNum=p=>Math.max(100,...p.cards.map(q=>q.num))+1;
-function abre(id){aberto=id;editando=false;subaba='atividade';modal();$('#dlg').showModal()}
+function abre(id){maisAberto=null;ajustando=false;aberto=id;editando=false;subaba='atividade';modal();$('#dlg').showModal()}
 const sel=(campo,op,v)=>`<select data-campo="${campo}">${op.map(([k,t])=>`<option value="${esc(k)}" ${String(k)===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
 const campo=(i,t,x)=>`<div class="campo">${ico(i)}<div><b>${t}</b>${x}</div></div>`;
 function modal(){const c=acha(D,aberto),d=$('#dlg');if(!c)return d.close();const p=P(),k=c.criterios||[],ok=k.filter(x=>x.ok).length,pct=k.length?Math.round(ok/k.length*100):0;
  const cab=`<div class="cab">${GH}<span>${esc(p.nome)} / #${+c.num}</span><button class="fim" data-m="copia" title="Copiar link">${ico('link')}</button><button data-m="repo" title="Abrir o repositório">${ico('fora')}</button><button data-m="edita" title="Editar">${ico('tres')}</button><button data-m="fecha" title="Fechar">${ico('x')}</button></div>`;
  if(editando){const i=(n,t)=>`<label>${t}<input name="${n}" value="${esc(c[n])}"></label>`,a=(n,t,v,l=3)=>`<label>${t}<textarea name="${n}" rows="${l}">${esc(v??c[n])}</textarea></label>`;
-  d.innerHTML=cab+`<form class="form" id="edita">${i('titulo','Título')}${a('desc','Descrição')}${a('objetivo','Contexto e objetivo',undefined,2)}${a('crit','Critérios de aceite (um por linha)',k.map(x=>x.t).join('\n'),4)}${i('tipo','Tipo')}${i('relacionado','Relacionado a')}${i('complexidade','Complexidade')}${i('estimativa','Estimativa')}${a('testes','Testes',undefined,2)}${a('evidencias','Evidências',undefined,2)}${a('relatorio','Relatório',undefined,2)}<button class="p">Salvar</button> <button type="button" data-m="cancela">Cancelar</button> <button type="button" data-m="apaga">Excluir issue</button></form>`;return}
+  d.innerHTML=cab+`<form class="form" id="edita">${i('titulo','Título')}${a('desc','Descrição')}${a('objetivo','Contexto e objetivo',undefined,2)}${a('crit','Critérios de aceite (um por linha)',k.map(x=>x.t).join('\n'),4)}<details class="mais2"><summary>Campos avançados</summary>${i('tipo','Tipo')}${i('relacionado','Relacionado a')}${i('complexidade','Complexidade')}${i('estimativa','Estimativa')}${a('testes','Testes',undefined,2)}${a('evidencias','Evidências',undefined,2)}${a('relatorio','Relatório',undefined,2)}</details><button class="p">Salvar</button> <button type="button" data-m="cancela">Cancelar</button> <button type="button" data-m="apaga">Excluir issue</button></form>`;return}
  const texto=c.desc||'',m4=(i,t,v)=>`<div>${ico(i)}<span><small>${t}</small>${esc(v||'—')}</span></div>`,sec=(i,t,x)=>`<div class="sec"><h5>${ico(i)}${t}</h5>${x}</div>`;
  const anexos=(c.anexos||[]).map(a=>`<div class="anexo" data-anexo="${esc(a.caminho)}">${ehImg(a.caminho)?`<img data-arte="${esc(a.caminho)}" alt="">`:`<span class="ic" style="--k:#e9e4d6">${ico('doc')}</span>`}<span>${esc(a.nome)}</span></div>`).join('');
  const ativ=D.atividade.filter(a=>a.card===c.id);
@@ -256,16 +306,17 @@ function modal(){const c=acha(D,aberto),d=$('#dlg');if(!c)return d.close();const
  const quem=[...new Set(['','Desenvolvedor','Cenas','Cenários','Personagens','Correção','Manager','Alexandre',c.agente||''])].map(x=>[x,x||'—']);
  const rel=(c.relacionados||[]).map(n=>p.cards.find(x=>x.num===n)).filter(Boolean);
  d.innerHTML=cab+`<div class="corpo"><div class="esq"><div class="tit"><span class="tipo">${ico('robo')}${esc(c.tipo||etqs(c)[0]||'tarefa')}</span><h2>${esc(c.titulo)}</h2></div><p class="resumo">${esc(c.resumo||texto.split(/(?<=\.)\s/)[0])}</p>
- <div class="meta4">${m4('livro','Relacionado a',c.relacionado)}${m4('jogo','Tipo',c.tipo||etqs(c)[0])}${m4('graf','Complexidade',c.complexidade)}${m4('rel','Estimativa',c.estimativa)}</div>
+ ${c.relacionado||c.complexidade||c.estimativa?`<div class="meta4">${m4('livro','Relacionado a',c.relacionado)}${m4('jogo','Tipo',c.tipo||etqs(c)[0])}${m4('graf','Complexidade',c.complexidade)}${m4('rel','Estimativa',c.estimativa)}</div>`:''}
  ${sec('lista','Descrição',`<p>${esc(texto)||'—'}</p>`)}${sec('camadas','Contexto',`<div class="duas"><p>${esc(c.objetivo)||'—'}</p>${c.img?`<img class="ctximg" data-arte="${esc(c.img)}" data-anexo="${esc(c.img)}" alt="">`:''}</div>`)}
  ${sec('alvo','Critérios de aceite',`<div class="duas"><div>${k.map((x,n)=>`<label class="item"><input type="checkbox" data-crit="${n}" ${x.ok?'checked':''}><span>${esc(x.t)}</span></label>`).join('')||'<p>Nenhum ainda.</p>'}</div><div class="prog"><b>Progresso da tarefa</b><b class="fim">${pct}%</b><div class="linhaP"><i style="width:${pct}%"></i></div><small>☑ ${ok} concluídos &nbsp; ☐ ${k.length-ok} pendentes</small></div></div>`)}
  ${sec('clipe',`Anexos (${(c.anexos||[]).length})`,`<div class="anexos">${anexos}<label class="anexo novo">${ico('mais')}Adicionar anexo<input type="file" id="anexa" hidden></label></div>`)}
  <div class="falta" id="falta" hidden></div><div class="abas">${[['atividade','atv','Atividade'],['comentarios','balao',`Comentários (${(c.coment||[]).length})`],['alteracoes','ramo','Alterações']].map(([s,i,t])=>`<button data-sub="${s}" class="${subaba===s?'on':''}">${ico(i)}${t}</button>`).join('')}</div>${sub}</div>
- <div class="dir"><div class="ctrl2"><button class="p" data-m="${botao[0]}">${ico(c.pausado?'pausa':botao[1])}${c.pausado?'Pausada':botao[2]}</button><button data-m="pausa" title="Pausar">${ico('pausa')}</button><button data-m="para" title="Voltar ao backlog">${ico('para')}</button></div>${c.col==='validar'?'<button data-m="ajuste" style="width:100%;margin-bottom:14px">Pedir ajuste</button>':''}
- ${campo('pessoa','Responsável',sel('agente',quem,c.agente||''))}${campo('pessoa','Relator',`<input data-campo="relator" value="${esc(c.relator||'Alexandre')}">`)}${campo('auto','Sprint',`<input data-campo="sprint" value="${esc(c.sprint)}" placeholder="—">`)}${campo('bandeira','Prioridade',sel('pri',NOMEP.map((t,n)=>[n,t]),c.pri))}
+ <div class="dir"><div class="ctrl2"><button class="p" data-m="${botao[0]}">${ico(c.pausado?'pausa':botao[1])}${c.pausado?'Pausada':botao[2]}</button><button data-m="pausa" title="Pausar">${ico('pausa')}</button><button data-m="para" title="Voltar ao backlog">${ico('para')}</button></div>${c.col==='validar'?'<button data-m="ajuste" style="width:100%;margin-bottom:14px">Pedir ajuste</button>':''}${ajustando?'<form id="ajuste" style="margin-bottom:14px"><input name="t" placeholder="O que precisa mudar? Enter" autocomplete="off" required></form>':''}
+ ${campo('pessoa','Responsável',sel('agente',quem,c.agente||''))}${campo('bandeira','Prioridade',sel('pri',NOMEP.map((t,n)=>[n,t]),c.pri))}
+ <details class="mais2" ${maisAberto??!!(c.sprint||c.inicio||c.prazo||rel.length)?'open':''}><summary>Mais campos</summary>${campo('pessoa','Relator',`<input data-campo="relator" value="${esc(c.relator||'Alexandre')}">`)}${campo('auto','Sprint',`<input data-campo="sprint" value="${esc(c.sprint)}" placeholder="—">`)}
  ${campo('etq','Etiquetas',`<div class="tags">${etqs(c).map((t,n)=>`<span class="tag" style="--k:${corT(t)}">${esc(t)} <a href="#" data-tira="${n}">✕</a></span>`).join('')}</div><input id="novaTag" placeholder="+ etiqueta e Enter">`)}
  ${campo('cal','Agendamento',`<small>Início</small><input type="date" data-campo="inicio" value="${esc(c.inicio)}"><small>Prazo</small><input type="date" data-campo="prazo" value="${esc(c.prazo)}">`)}
- ${campo('link','Relacionados',rel.map(x=>`<a href="#" class="rel" data-abrir="${esc(x.id)}" data-de="${esc(p.slug)}">${ico('lista')}#${x.num} ${esc(x.titulo)}</a>`).join('')||'<small>—</small>')}</div></div>`;
+ ${campo('link','Relacionados',rel.map(x=>`<a href="#" class="rel" data-abrir="${esc(x.id)}" data-de="${esc(p.slug)}">${ico('lista')}#${x.num} ${esc(x.titulo)}</a>`).join('')||'<small>—</small>')}</details></div></div>`;
  pinturas()}
 const no=(id,f)=>x=>f(acha(x,id),x);
 function acao(a){const c=acha(D,aberto),id=aberto,d=$('#dlg'),diz=t=>{const e=$('#falta');e.hidden=false;e.textContent=t;e.scrollIntoView({block:'nearest'})};
@@ -277,13 +328,28 @@ function acao(a){const c=acha(D,aberto),id=aberto,d=$('#dlg'),diz=t=>{const e=$(
  if(a==='pausa')muda(`${c.pausado?'retomou':'pausou'} "${c.titulo}"`,no(id,k=>{k.pausado=!k.pausado}),id);
  if(a==='para'){if(c.col!=='fazendo'&&c.col!=='afazer')return diz('Só dá para parar o que está na fila ou em execução.');muda(`parou "${c.titulo}"`,no(id,k=>{k.col='backlog';delete k.pausado}),id)}
  if(a==='aprova'){const r=falta(c,'feito',true);if(r.length)return diz('Falta: '+r.join(', '));muda(`aprovou "${c.titulo}"`,no(id,k=>{k.col='feito';k.aprovado=agoraBR()}),id)}
- if(a==='ajuste'){const t=prompt('O que precisa mudar?');if(!t)return;muda(`pediu ajuste em "${c.titulo}"`,no(id,k=>{k.col='afazer';delete k.aprovado;(k.coment??=[]).push(msg(t))}),id)}}
+ if(a==='ajuste'){ajustando=!ajustando;modal();$('#ajuste input')?.focus()}}
 function cria(col,t){const id='c'+Date.now();muda(`criou "${t}"`,x=>{const p=P(x);if(!acha(x,id))p.cards.push({id,num:novoNum(p),col,titulo:t,desc:'',pri:2,criterios:[],coment:[],pedirIA:col!=='backlog',criado:agoraBR()})},id);return id}
-async function anexa(f){const id=aberto;if(f.size>8e6)return aviso('Arquivo grande demais: até 8 MB.');if(window.PREVIA)return aviso('Na prévia não há envio.');
- const cam=`quadro/anexos/${Date.now()}-${f.name.replace(/[^\w.-]+/g,'_')}`;aviso('Enviando…');
- try{const u=await new Promise((ok,er)=>{const r=new FileReader;r.onload=()=>ok(r.result);r.onerror=er;r.readAsDataURL(f)});await gh(cam,{method:'PUT',body:JSON.stringify({branch:RAMO,message:'quadro: anexo '+f.name,content:u.split(',')[1]})});muda(`anexou ${f.name}`,no(id,k=>{(k.anexos??=[]).push({nome:f.name,caminho:cam});if(!k.img&&ehImg(cam))k.img=cam}),id)}catch(e){aviso('Não enviou. '+e.message)}}
+async function anexa(f){const id=aberto;if(tarefa)return;if(f.size>8e6)return aviso('Arquivo grande demais: até 8 MB.');if(window.PREVIA)return aviso('Na prévia não há envio.');
+ const cam=`quadro/anexos/${Date.now()}-${f.name.replace(/[^\w.-]+/g,'_')}`,x=new XMLHttpRequest;
+ tarefa={titulo:'Anexando '+f.name,ctrl:{abort:()=>{x.abort();tarefa=null;passos();aviso('Envio cancelado.')}},fim:false,passos:[{t:'Preparando o arquivo',s:'agora',nota:''},{t:'Enviando',s:'',nota:''}]};
+ $('#dlg').close();passos();
+ try{const u=await new Promise((ok,er)=>{const r=new FileReader;r.onload=()=>ok(r.result);r.onerror=er;r.readAsDataURL(f)});if(!tarefa)return;etapa(0,'ok');etapa(1,'agora','0%');
+  await new Promise((ok,er)=>{x.open('PUT',url(cam,RAMO).split('?')[0]);x.setRequestHeader('Authorization','Bearer '+chave());x.upload.onprogress=e=>{if(tarefa&&e.lengthComputable)etapa(1,'agora',Math.round(e.loaded/e.total*100)+'%')};x.onload=()=>x.status<300?ok():er(new Error(motivo(x.status)));x.onerror=()=>er(new Error('Sem conexão.'));x.onabort=()=>er(new Error('cancelado'));x.send(JSON.stringify({branch:RAMO,message:'quadro: anexo '+f.name,content:u.split(',')[1]}))});
+  tarefa=null;passos();muda(`anexou ${f.name}`,no(id,k=>{(k.anexos??=[]).push({nome:f.name,caminho:cam});if(!k.img&&ehImg(cam))k.img=cam}),id);abre(id)}
+ catch(e){if(tarefa){tarefa=null;passos();aviso('Não enviou. '+e.message)}}}
 function mostra(cam){arquivo(cam).then(u=>{if(!u)return aviso('Não consegui abrir o anexo.');if(!ehImg(cam)){const a=document.createElement('a');a.href=u;a.download=cam.split('/').pop();return a.click()}const f=document.createElement('div');f.id='foto';f.innerHTML=`<img src="${esc(u)}" alt="">`;f.onclick=()=>f.remove();($('#dlg').open?$('#dlg'):document.body).append(f)})}
+let ultimo=['',0];
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.outerHTML,n=Date.now();if(k===ultimo[0]&&n-ultimo[1]<400){e.preventDefault();e.stopImmediatePropagation()}ultimo=[k,n]},true);
+/* 3. validação ao sair do campo */
+function erroDe(i){const v=i.value.trim();if(i.name==='url'&&!repoDe(v))return 'Cole um link como github.com/usuario/projeto';if(i.name==='k'&&!/^(github_pat_\w{20,}|gh[pousr]_\w{20,})$/.test(chaveDe(v)))return 'A chave começa com github_pat_ e é copiada inteira';if((i.name==='titulo'||i.name==='t')&&!v)return 'Escreva alguma coisa';if(i.name==='nome'&&!v)return 'O projeto precisa de um nome';return ''}
+function valida(i){const f=i.closest('form')||i.parentElement,dono=f.matches('.criar,#fala')?f:i;dono.parentElement.querySelectorAll(':scope>.ec').forEach(x=>x.remove());const m=erroDe(i);i.setAttribute('aria-invalid',!!m);if(m){const s=document.createElement('small');s.className='ec';s.textContent=m;dono.after(s)}return !m}
+document.addEventListener('input',e=>{const i=e.target;if(i.name)i.dataset.mexeu=1;if(i.getAttribute('aria-invalid')==='true')valida(i)});
+document.addEventListener('focusout',e=>{const i=e.target;if(i.name&&i.dataset.mexeu&&i.isConnected)valida(i)});
+document.addEventListener('toggle',e=>{if(e.target.classList?.contains('mais2'))maisAberto=e.target.open},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.closest('.nova')){e.preventDefault();pinta()}});
 document.addEventListener('click',e=>{const t=s=>e.target.closest(s);let x;
+ if(x=t('[data-tarefa]')){if(x.dataset.tarefa==='cancela'){x.disabled=true;return tarefa.ctrl.abort()}tarefa=null;return passos()}
  if(e.target.closest('a[href="#"]'))e.preventDefault();
  if(x=t('[data-anexo]'))return mostra(x.dataset.anexo);if(x=t('[data-sub]')){subaba=x.dataset.sub;return modal()}
  if(x=t('[data-tira]')){const n=+x.dataset.tira;return muda('tirou uma etiqueta',no(aberto,k=>{k.tags=etqs(k).filter((_,i)=>i!==n);delete k.tag}),aberto)}
@@ -293,7 +359,7 @@ document.addEventListener('click',e=>{const t=s=>e.target.closest(s);let x;
  else if(x=t('[data-proj]')){slug=x.dataset.proj;tela='projeto';aba='kanban';pinta()}
  else if(x=t('[data-aba]')){aba=x.dataset.aba;pinta()}
  else if(x=t('[data-est]')){const v=x.dataset.est;muda({play:'retomou o projeto',pause:'pausou o projeto',stop:'parou o projeto'}[v],d=>{P(d).estado=v});if(v!=='play')aviso('Não envio tarefa nova. O que já roda no outro PC para quando ele confirmar.')}
- else if(x=t('[data-nova]')){const titulo=prompt('Título da nova issue:')?.trim();if(titulo)cria(x.dataset.nova==='backlog'?'backlog':'afazer',titulo)}
+ else if(x=t('[data-nova]')){const f=document.createElement('form');f.className='nova';f.dataset.col=x.dataset.nova==='backlog'?'backlog':'afazer';f.innerHTML='<input name="t" placeholder="Título e Enter (Esc cancela)" autocomplete="off" required>';x.replaceWith(f);f.t.focus()}
  else if(t('#arquiva')){if(confirm('Arquivar este projeto?')){const s=slug;tela='projetos';muda('arquivou um projeto',d=>{const i=d.projetos.findIndex(p=>p.slug===s);if(i>=0)(d.arquivados??=[]).push(...d.projetos.splice(i,1))})}}
  else if(t('#key')){trocando=!trocando;erroChave='';pinta()}
  else if(x=t('[data-id]'))abre(x.dataset.id)});
@@ -301,12 +367,15 @@ document.addEventListener('change',e=>{const el=e.target,id=aberto;
  if(el.id==='anexa'&&el.files[0])return anexa(el.files[0]);
  if(el.dataset.crit!==undefined){const n=+el.dataset.crit,v=el.checked;return muda('marcou um critério',no(id,k=>{k.criterios[n].ok=v}),id)}
  if(el.dataset.campo){const f=el.dataset.campo,v=f==='pri'?+el.value:el.value;muda('mudou '+({pri:'a prioridade',agente:'o responsável',relator:'o relator',sprint:'o sprint',inicio:'o início',prazo:'o prazo'}[f]||f),no(id,k=>{k[f]=v}),id)}});
-document.addEventListener('keydown',e=>{if(e.target.id==='novaTag'&&e.key==='Enter'){e.preventDefault();const t=e.target.value.trim();if(t)muda('pôs uma etiqueta',no(aberto,k=>{k.tags=[...new Set([...etqs(k),t])];delete k.tag}),aberto)}});
+document.addEventListener('keydown',e=>{if(e.target.id==='novaTag'&&e.key==='Enter'){e.preventDefault();const t=e.target.value.split(/[,;]/).map(s=>titulos(s).toLowerCase()).filter(Boolean);if(t.length)muda('pôs etiqueta',no(aberto,k=>{k.tags=[...new Set([...etqs(k),...t])];delete k.tag}),aberto)}});
 document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const v=Object.fromEntries(new FormData(f));
- if(f.id==='conecta'){const k=v.k.replace(/[\s"']/g,'');try{localStorage.setItem('quadro-chave',k)}catch{}trocando=false;erroChave='';carrega()}
+ const ruim=[...f.querySelectorAll('input[name]')].find(i=>['url','k','t','titulo','nome'].includes(i.name)&&!valida(i));if(ruim)return ruim.focus();
+ if(f.className==='nova')return void cria(f.dataset.col,titulos(v.t));
+ if(f.id==='ajuste'){const t=v.t.trim(),c=acha(D,aberto);ajustando=false;return void muda(`pediu ajuste em "${c.titulo}"`,no(aberto,k=>{k.col='afazer';delete k.aprovado;(k.coment??=[]).push(msg(t))}),aberto)}
+ if(f.id==='conecta'){const k=chaveDe(v.k);f.querySelector('button').disabled=true;f.querySelector('button').textContent='Conferindo a chave…';try{localStorage.setItem('quadro-chave',k)}catch{}trocando=false;erroChave='';carrega()}
  else if(f.id==='ideia'){const t=v.t.trim();if(!t)return;slug??=D.projetos[0]?.slug;if(P())cria('backlog',t)}
  else if(f.id==='fala'){const t=v.t.trim();if(!t)return;muda('comentou',no(aberto,k=>{(k.coment??=[]).push(msg(t))}),aberto)}
- else if(f.id==='edita'){editando=false;muda(`editou "${v.titulo}"`,no(aberto,k=>{const old=k.criterios||[],{crit,...r}=v;Object.assign(k,r,{titulo:v.titulo.trim()||k.titulo,criterios:crit.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({t,ok:!!old.find(o=>o.t===t)?.ok}))})}),aberto)}
+ else if(f.id==='edita'){editando=false;muda(`editou "${v.titulo}"`,no(aberto,k=>{const old=k.criterios||[],{crit,...r}=v;Object.assign(k,r,{estimativa:estimativa(r.estimativa),titulo:titulos(v.titulo)||k.titulo,criterios:crit.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({t,ok:!!old.find(o=>o.t===t)?.ok}))})}),aberto)}
  else if(f.id==='cfg')muda('mudou as configurações',d=>Object.assign(P(d),v));
  else if(f.id==='novoProj')adiciona(v.url)});
 document.addEventListener('input',e=>{if(e.target.id!=='busca')return;busca=e.target.value;if(tela!=='projeto'){slug??=D.projetos[0]?.slug;tela='projeto';aba='issues';return pinta()}if(aba==='kanban'){$('.quadro').innerHTML=colunas(P());pinturas()}else pinta()});
