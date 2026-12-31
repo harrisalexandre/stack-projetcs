@@ -136,6 +136,11 @@ details.mais2>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--
 @keyframes corre{to{transform:scaleX(0)}}@keyframes entra{from{opacity:0;transform:translateY(10px)}}
 /* uma rolagem só: a da página */
 @media(min-width:901px){.quadro{flex:none;grid-template-columns:repeat(5,minmax(188px,1fr));overflow:visible;align-items:stretch}.col{overflow:visible}.lista{overflow:visible}.col h3{position:sticky;top:-16px;z-index:2;border-radius:11px 11px 0 0}}
+/* acertos de layout */
+select{-webkit-appearance:none;appearance:none;padding-right:34px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737870' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center/14px;cursor:pointer;text-overflow:ellipsis}
+input[type=date]{min-height:34px}main>*{flex-shrink:0}
+.caixa.ctx>b{display:inline;padding:0;border:0;font-size:inherit}.caixa.ctx h3{margin:16px 0 4px}.caixa.ctx h3:first-child{margin-top:0}
+.grade{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}.grade .caixa>b{display:flex}.grade .reg{grid-template-columns:22px 34px minmax(0,1fr)}.grade .reg>.tag,.grade .reg>span,.grade .reg>small{display:none}.grade .reg strong{white-space:normal}
 </style>
 <aside id="lado"></aside><main id="pag"></main><dialog id="dlg"></dialog><div id="toast" hidden></div>
 <script id="nucleo">
@@ -428,6 +433,9 @@ document.addEventListener('dragleave',e=>e.target.closest?.('.col')?.classList.r
 document.addEventListener('drop',e=>{const s=e.target.closest('.col');if(!s)return;e.preventDefault();s.classList.remove('sobre');const id=e.dataTransfer.getData('text'),col=s.dataset.c,c=acha(D,id);if(!c||c.col===col)return;
  const r=falta(c,col);if(r.length)return aviso(`Ainda não dá: falta ${r.join(', ')}.`);
  muda(`moveu "${c.titulo}" para ${nomeCol(col)}`,no(id,k=>{k.col=col;if(col!=='feito')delete k.aprovado}),id)});
+/* clique fora do card fecha; arrastar de dentro para fora não */
+let desceuFora=false;$('#dlg').addEventListener('mousedown',e=>desceuFora=e.target===e.currentTarget);
+$('#dlg').addEventListener('click',e=>{if(desceuFora&&e.target===e.currentTarget)e.currentTarget.close()});
 const q=new URLSearchParams(location.search);
 carrega().then(()=>{if(!pronto)return;slug=q.get('p')||D.projetos[0]?.slug;if(P()){tela=q.get('tela')||'projeto';pinta();if(q.get('card')&&acha(D,q.get('card')))abre(q.get('card'))}});
 setInterval(()=>{if(pronto&&!trocando&&!$('#dlg').open&&!window.PREVIA&&document.visibilityState==='visible'&&!document.activeElement.value)carrega()},30000);
