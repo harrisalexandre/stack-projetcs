@@ -134,6 +134,8 @@ details.mais2>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--
 .volta{background:#0b2a1f;color:#F8F5EF;border-radius:12px;overflow:hidden;box-shadow:0 12px 32px #04130d59;animation:entra .2s ease-out}.volta>div{display:flex;gap:12px;align-items:center;padding:11px 12px 10px 14px}.volta p{margin:0;flex:1;min-width:0;font-size:12.5px;font-weight:600}.volta small{display:block;font-weight:400;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .volta button{background:#D9AD70;border-color:#D9AD70;color:#10261c;font-weight:700;font-size:12px;padding:5px 11px}.volta button:hover{background:#e6bf86}.volta i{display:block;height:3px;background:#D9AD70;transform-origin:left;animation:corre 7s linear forwards}.volta:hover i,.volta:focus-within i{animation-play-state:paused}
 @keyframes corre{to{transform:scaleX(0)}}@keyframes entra{from{opacity:0;transform:translateY(10px)}}
+/* uma rolagem só: a da página */
+@media(min-width:901px){.quadro{flex:none;grid-template-columns:repeat(5,minmax(188px,1fr));overflow:visible;align-items:stretch}.col{overflow:visible}.lista{overflow:visible}.col h3{position:sticky;top:-16px;z-index:2;border-radius:11px 11px 0 0}}
 </style>
 <aside id="lado"></aside><main id="pag"></main><dialog id="dlg"></dialog><div id="toast" hidden></div>
 <script id="nucleo">
