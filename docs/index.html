@@ -172,6 +172,7 @@ header .data{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px
 .dobra{border:0;background:none;padding:2px 5px;font-size:16px;line-height:1;color:var(--m);cursor:pointer;box-shadow:none;flex:none;transition:transform .12s}.dobra.ab{transform:rotate(90deg)}
 .card.curto{display:flex;align-items:center;gap:6px;padding:7px 9px;margin-bottom:5px}.card.curto h4{margin:0;font-size:12px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.card.curto .n{font-size:11px;color:var(--m);font-variant-numeric:tabular-nums;flex:none}.card.curto:hover{transform:none}
 .card.curto.ok{background:transparent;box-shadow:none;border-color:transparent;border-bottom-color:var(--b);border-radius:0;margin:0;color:var(--m)}.card.curto.ok:hover{background:#fff}.card.curto.ok h4{font-weight:450!important}
+.dobratudo{margin-left:auto;border:0;background:none;font:600 11px/1 inherit;font-family:inherit;color:var(--m);cursor:pointer;box-shadow:none;text-decoration:underline}
 .achar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:none}.achar .busca{max-width:360px;flex:1;margin:0}.achar #fora button{font:600 12px/1 inherit;font-family:inherit;padding:8px 12px;border-radius:999px;border:1px dashed var(--b);background:#fff;cursor:pointer}
 </style>
 <aside id="lado"></aside><main id="pag"></main><dialog id="dlg"></dialog><div id="toast" hidden></div>
@@ -290,9 +291,9 @@ async function adiciona(url){
  tarefa.fim=true;passos()}
 const eventos=L=>L.length?L.map(a=>`<div class="ev"><div><b>${esc(a.quem)}</b> ${esc(a.texto)}<small>${hora(a.quando)}</small></div></div>`).join(''):'<div class="vazio">Nada ainda.</div>';
 const tag=t=>`<span class="tag" style="--k:${corT(t)}">${esc(t)}</span>`;
-const DOBRA='quadro-dobra';let dobrados=new Set(JSON.parse(localStorage.getItem(DOBRA)||'[]'));
-/* Feito nasce fechado e o resto aberto; o que a pessoa mudar fica guardado */
-const fechado=c=>(c.col==='feito')!==dobrados.has(c.id);
+const DOBRA='quadro-dobra2';let dobrados=new Set(JSON.parse(localStorage.getItem(DOBRA)||'[]'));
+/* Todos nascem abertos; o que a pessoa fechar fica guardado */
+const fechado=c=>dobrados.has(c.id);
 const seta=c=>`<button type="button" class="dobra ${fechado(c)?'':'ab'}" data-dobra="${esc(c.id)}" aria-expanded="${!fechado(c)}" title="${fechado(c)?'Abrir':'Fechar'}">▸</button>`;
 function card(c){
  if(fechado(c))return `<div class="card curto ${c.col==='feito'?'ok':''}" draggable="true" data-id="${esc(c.id)}">${seta(c)}<span class="n">#${+c.num}</span><h4 title="${esc(c.titulo)}">${esc(c.titulo)}</h4></div>`;
@@ -311,7 +312,7 @@ function canal(p){const a=areas(p).find(x=>x.id===area);if(!a||area==='dev')retu
  return `<div class="caixa canal"><form id="insta"><label>Instagram deste projeto<input name="u" value="${u?'@'+esc(u):''}" placeholder="@perfil ou link"></label><button class="p">Salvar</button>${u?`<a href="https://www.instagram.com/${esc(u)}/" target="_blank" rel="noopener">Abrir perfil ${ico('fora')}</a>`:''}</form>
  <div class="metricas">${m?`${[['seguidores','Seguidores'],['publicacoes','Publicações'],['alcance','Alcance'],['interacoes','Interações']].filter(([k])=>m[k]!=null).map(([k,t])=>`<div><b>${esc(m[k])}</b>${t}</div>`).join('')}<small>Coletado em ${esc(m.data)}</small>`:`<small>Sem métricas ainda. ${u?'Peça ao gerente para coletar.':'Salve o perfil e peça ao gerente para coletar.'}</small>`}</div></div>`}
 function colunas(p){const q=busca.toLowerCase();return COLS.map(([k,t])=>{const l=p.cards.filter(c=>c.col===k&&areaDe(c)===area&&casa(c,q)).sort((a,b)=>a.pri-b.pri),[i,cor]=COLV[k];
- return `<section class="col" data-c="${k}"><h3 style="--k:${cor}">${ico(i)}${t}<span>${l.length}</span></h3><div class="lista">${l.map(card).join('')||'<div class="vazio">Vazio</div>'}</div><button class="mais" data-nova="${k}">${ico('mais')}Adicionar issue</button></section>`}).join('')}
+ return `<section class="col" data-c="${k}"><h3 style="--k:${cor}">${ico(i)}${t}<span>${l.length}</span>${k==='feito'&&l.length?`<button type="button" class="dobratudo" data-dobratudo="${k}">${l.every(fechado)?'Abrir todos':'Recolher'}</button>`:''}</h3><div class="lista">${l.map(card).join('')||'<div class="vazio">Vazio</div>'}</div><button class="mais" data-nova="${k}">${ico('mais')}Adicionar issue</button></section>`}).join('')}
 const num=(i,cor,fundo,n,t)=>`<div class="num"><span class="ic" style="--k:${fundo};--i:${cor}">${ico(i)}</span><div><b>${n}</b>${t}</div></div>`;
 const agentes=cards=>{const m={};for(const c of cards)if(c.agente&&c.agente!=='Alexandre'&&c.col!=='feito')(m[c.agente]??=[]).push(c);return m};
 const listaC=(L,v)=>[...L].sort((a,b)=>a.pri-b.pri).map(c=>`<div class="reg" data-abrir="${esc(c.id)}" data-de="${esc(c._p?.slug||slug)}"><i style="color:${PCOR[c.pri]}">P${+c.pri}</i><em>#${+c.num}</em><strong>${esc(c.titulo)}</strong>${etqs(c)[0]?tag(etqs(c)[0]):'<span></span>'}<small>${esc(c.agente||'')}</small></div>`).join('')||`<div class="vazio">${v}</div>`;
@@ -548,6 +549,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.closest('.nova')){e.preventDefault();pinta()}});
 document.addEventListener('click',e=>{const t=s=>e.target.closest(s);let x;
  if(x=t('[data-tira-pedido]')){const id=x.dataset.tiraPedido;return void muda('cancelou um pedido da fila',d=>{const y=d.pedidos?.find(y=>y.id===id);if(y)y.estado='cancelado'})}
+ if(x=t('[data-dobratudo]')){const l=P().cards.filter(c=>c.col===x.dataset.dobratudo&&areaDe(c)===area),abre=l.every(fechado);for(const c of l)abre?dobrados.delete(c.id):dobrados.add(c.id);localStorage.setItem(DOBRA,JSON.stringify([...dobrados]));return pinta()}
  if(x=t('[data-dobra]')){const id=x.dataset.dobra;dobrados.has(id)?dobrados.delete(id):dobrados.add(id);localStorage.setItem(DOBRA,JSON.stringify([...dobrados]));return pinta()}
  if(t('[data-copia-resumo]'))return navigator.clipboard?.writeText(resumo(todos())).then(()=>aviso('Resumo copiado.'),()=>aviso('Não consegui copiar.'));
  if(x=t('[data-tarefa]')){if(x.dataset.tarefa==='cancela'){x.disabled=true;return tarefa.ctrl.abort()}tarefa=null;return passos()}
