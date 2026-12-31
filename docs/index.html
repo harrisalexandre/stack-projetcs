@@ -162,6 +162,10 @@ header .data{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px
 #pedir{display:flex;flex-direction:column;gap:12px}#pedir label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--m);min-width:0}#pedir textarea{width:100%;font:inherit;font-size:13.5px;line-height:1.5;border:1px solid var(--b);border-radius:8px;padding:10px 12px;resize:vertical;color:#1d221f}.linhaF{display:grid;grid-template-columns:2fr 2fr 1fr;gap:10px}#pedir .emseq{flex-direction:row;align-items:center;gap:8px}#pedir .emseq input{width:auto}#pedir>button{align-self:flex-start}
 .pedidoF{display:flex;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--b)}.pedidoF>div{flex:1;min-width:0}.pedidoF p{margin:0;white-space:pre-wrap;font-size:13px}.pedidoF small{color:var(--m);font-size:11px}summary{cursor:pointer;font-size:13px}details .criar{margin-top:10px}
 @media(max-width:900px){.linhaF{grid-template-columns:1fr}}
+.presets{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:none;font-size:12px;color:var(--m)}.presets button{font:600 12px/1 inherit;font-family:inherit;padding:8px 13px;border-radius:999px;border:1px solid var(--b);background:#fff;cursor:pointer}.presets button.on{background:var(--f);border-color:var(--f);color:#fff}
+.grade{align-items:start}.agente{padding:14px 16px;display:flex;flex-direction:column;gap:9px}.agente.off{opacity:.62}.agTopo{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}.agTopo svg{width:18px;height:18px}.agTopo b{font-size:14.5px}.sit{margin-left:auto;font-size:11px;font-weight:700;color:#2f7a46;background:#e0f0e2;border-radius:999px;padding:3px 9px}.off .sit{color:var(--m);background:#eee9de}
+.chave{position:relative;width:34px;height:20px;flex:none}.chave input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1;width:100%;height:100%}.chave i{position:absolute;inset:0;border-radius:99px;background:#d6d0c1;transition:.15s}.chave i:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}.chave input:checked+i{background:var(--f)}.chave input:checked+i:after{left:16px}.chave input:focus-visible+i{outline:2px solid #d9ad70}
+.agente p{margin:0;font-size:12.5px;line-height:1.5}.agente details{border-top:1px solid var(--b);padding-top:8px}.agente details>label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--m);margin:8px 0}.agente textarea{font:inherit;font-size:12.5px;border:1px solid var(--b);border-radius:8px;padding:8px;width:100%;resize:vertical}.agente small{color:var(--m);font-size:11px}.pensa ul{margin:4px 0 6px;padding-left:18px;font-size:12px;line-height:1.5}.pensa small{display:block;margin-top:6px}.agente .linha,.agente .reg{margin:0 -16px}
 </style>
 <aside id="lado"></aside><main id="pag"></main><dialog id="dlg"></dialog><div id="toast" hidden></div>
 <script id="nucleo">
@@ -298,7 +302,23 @@ const num=(i,cor,fundo,n,t)=>`<div class="num"><span class="ic" style="--k:${fun
 const agentes=cards=>{const m={};for(const c of cards)if(c.agente&&c.agente!=='Alexandre'&&c.col!=='feito')(m[c.agente]??=[]).push(c);return m};
 const listaC=(L,v)=>[...L].sort((a,b)=>a.pri-b.pri).map(c=>`<div class="reg" data-abrir="${esc(c.id)}" data-de="${esc(c._p?.slug||slug)}"><i style="color:${PCOR[c.pri]}">P${+c.pri}</i><em>#${+c.num}</em><strong>${esc(c.titulo)}</strong>${etqs(c)[0]?tag(etqs(c)[0]):'<span></span>'}<small>${esc(c.agente||'')}</small></div>`).join('')||`<div class="vazio">${v}</div>`;
 const bloco=(t,L,v)=>`<div class="caixa"><div class="cabeca">${t}<span>${L.length}</span></div>${listaC(L,v)}</div>`;
-const gradeAg=cards=>`<div class="grade">${Object.entries(agentes(cards)).map(([n,L])=>`<div class="caixa"><b style="display:flex;gap:8px">${ico('robo')}${esc(n)}</b>${listaC(L,'')}</div>`).join('')||'<div class="vazio">Nenhum agente com tarefa.</div>'}</div>`;
+const FICHAS={Manager:'O gerente. Ouve teus pedidos, transforma em instruções curtas, confere as entregas e atualiza o quadro. Não programa o jogo.',Dev:'Junta o trabalho dos outros, escreve o código do jogo (som, salvamento, controles) e testa.','Cenários':'Monta os lugares em 3D: capela, quarto, escritório, pátio. Móveis, texturas e luz.',Cenas:'Faz o que acontece: falas, câmeras, menus, mural e perseguição.',Personagens:'Modela as pessoas do jogo: corpo, roupa, rosto.','Correção':'Conserta defeitos dos personagens: braço, mão, pano e animação.'};
+const MODELOS={'':'Padrão (o mesmo do dev)',opus:'Opus: mais forte, gasta mais',sonnet:'Sonnet: equilibrado',haiku:'Haiku: rápido e barato'};
+const PRESETS={'Todos ligados':{ativos:Object.keys(FICHAS),modelo:''},'Foco em arte':{ativos:['Manager','Cenários','Personagens','Correção'],modelo:''},'Foco no jogo':{ativos:['Manager','Dev','Cenas'],modelo:''},'Economia':{ativos:['Manager','Dev','Cenários'],modelo:'sonnet'}};
+const cfgAg=n=>D.agentes?.[n]||{},ligado=n=>cfgAg(n).ativo!==false;
+function gradeAg(cards){const m=agentes(cards),nomes=[...new Set([...Object.keys(FICHAS),...Object.keys(m)])];
+ const atual=Object.entries(PRESETS).find(([,v])=>nomes.every(n=>!FICHAS[n]||ligado(n)===v.ativos.includes(n))&&Object.keys(FICHAS).every(n=>n==='Manager'||!v.ativos.includes(n)||(cfgAg(n).modelo||'')===v.modelo))?.[0];
+ return `<div class="presets"><span>Preset</span>${Object.keys(PRESETS).map(k=>`<button type="button" data-preset="${esc(k)}" class="${atual===k?'on':''}">${esc(k)}</button>`).join('')}${atual?'':'<em>Personalizado</em>'}</div>
+ <div class="grade">${nomes.map(n=>{const c=cfgAg(n),L=m[n]||[],on=ligado(n),gerente=n==='Manager';return `<div class="caixa agente ${on?'':'off'}">
+ <header class="agTopo">${ico('robo')}<b>${esc(n)}</b><span class="sit">${on?(L.some(x=>x.col==='fazendo')?'Trabalhando':'Ativo'):'Desligado'}</span>${gerente?'':`<label class="chave" title="Ligar ou desligar"><input type="checkbox" data-agente="${esc(n)}" data-campo="ativo" ${on?'checked':''}><i></i></label>`}</header>
+ <p>${esc(FICHAS[n]||'Agente criado para estas tarefas.')}</p>
+ <details data-ag="${esc(n)}" ${agAberto===n?'open':''}><summary>Como pensa e configuração</summary>
+ <div class="pensa">${c.regras?.length?`<small>Regras que segue hoje</small><ul>${c.regras.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:'<small>As regras reais deste agente ainda não chegaram do dev.</small>'}${c.real?`<small>Rodando com: ${esc(c.real)}</small>`:''}</div>
+ ${gerente?'':`<label>Modelo<select data-agente="${esc(n)}" data-campo="modelo">${Object.entries(MODELOS).map(([k,t])=>`<option value="${k}" ${(c.modelo||'')===k?'selected':''}>${t}</option>`).join('')}</select></label>`}
+ <label>Tua instrução para ele<textarea rows="3" data-agente="${esc(n)}" data-campo="extra" placeholder="Ex.: sempre mostrar antes e depois">${esc(c.extra||'')}</textarea></label>
+ <small>O gerente repassa a mudança; vale a partir da próxima tarefa.</small></details>
+ ${L.length?`<details data-ag="${esc(n)}:t"><summary>${L.length} tarefa${L.length>1?'s':''}</summary>${listaC(L,'')}</details>`:'<small class="semT">Sem tarefa agora.</small>'}</div>`}).join('')}</div>`}
+let agAberto=null;
 function projeto(){const p=P();if(!areas(p).some(a=>a.id===area))area='dev';const C=p.cards.filter(c=>areaDe(c)===area),est=p.estado||'play',n=k=>C.filter(c=>c.col===k).length,pc=C.length?Math.round(n('feito')/C.length*100):0,ag=Object.keys(agentes(C)).length;
  let corpo;
  if(aba==='kanban')corpo=`<div class="nums">${num('alvo','#b4691c','#f6ead5',C.length,'Issues totais')}${num('certo','#2f7a46','#e0f0e2',n('feito'),'Concluídas')}${num('play','#b4691c','#fbeedb',n('fazendo'),'Em execução')}${num('pausa','#b4691c','#fbeedb',C.filter(c=>c.pausado).length,'Pausadas')}${num('cal','#b4691c','#f6ead5',C.filter(c=>c.inicio||c.prazo).length,'Agendadas')}<div class="num"><div style="flex:1">Progresso do projeto<div class="pct"><div class="linhaP"><i style="width:${pc}%"></i></div>${pc}%</div></div></div></div><div class="quadro">${colunas(p)}</div>`;
@@ -479,12 +499,16 @@ document.addEventListener('click',e=>{const t=s=>e.target.closest(s);let x;
  else if(t('#novaArea'))return;
  else if(x=t('[data-area]')){slug=x.dataset.de;area=x.dataset.area;tela='projeto';aba='kanban';pinta()}
  else if(x=t('[data-proj]')){slug=x.dataset.proj;area='dev';tela='projeto';aba='kanban';pinta()}
+ else if(x=t('[data-preset]')){const v=PRESETS[x.dataset.preset];muda(`usou o preset ${x.dataset.preset}`,d=>{d.agentes??={};for(const n of Object.keys(FICHAS)){if(n==='Manager')continue;const a=d.agentes[n]??={};a.ativo=v.ativos.includes(n);if(a.ativo)a.modelo=v.modelo}})}
  else if(x=t('[data-aba]')){aba=x.dataset.aba;pinta()}
  else if(x=t('[data-est]')){const v=x.dataset.est;muda({play:'retomou o projeto',pause:'pausou o projeto',stop:'parou o projeto'}[v],d=>{P(d).estado=v});if(v!=='play')aviso('Não envio tarefa nova. O que já roda no outro PC para quando ele confirmar.')}
  else if(x=t('[data-nova]')){const f=document.createElement('form');f.className='nova';f.dataset.col=x.dataset.nova==='backlog'?'backlog':'afazer';f.innerHTML='<input name="t" placeholder="Título e Enter (Esc cancela)" autocomplete="off" required>';x.replaceWith(f);f.t.focus()}
  else if(t('#arquiva')){if(confirm('Arquivar este projeto?')){const s=slug;tela='projetos';muda('arquivou um projeto',d=>{const i=d.projetos.findIndex(p=>p.slug===s);if(i>=0)(d.arquivados??=[]).push(...d.projetos.splice(i,1))})}}
  else if(t('#key')){trocando=!trocando;erroChave='';pinta()}
  else if(x=t('[data-id]'))abre(x.dataset.id)});
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset?.agente)return;const{agente:n,campo:k}=el.dataset,v=k==='ativo'?el.checked:el.value.trim();agAberto=k==='ativo'?agAberto:n;
+ muda(k==='ativo'?`${v?'ligou':'desligou'} o agente ${n}`:`mudou o agente ${n}`,d=>{d.agentes??={};(d.agentes[n]??={})[k]=v})});
+document.addEventListener('toggle',e=>{const n=e.target.dataset?.ag;if(n&&!n.endsWith(':t'))agAberto=e.target.open?n:agAberto===n?null:agAberto},true);
 document.addEventListener('change',e=>{const el=e.target,id=aberto;
  if(el.id==='anexa'&&el.files[0])return anexa(el.files[0]);
  if(el.dataset.crit!==undefined){const n=+el.dataset.crit,v=el.checked;return muda('marcou um critério',no(id,k=>{k.criterios[n].ok=v}),id)}
