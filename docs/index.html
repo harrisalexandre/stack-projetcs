@@ -130,6 +130,10 @@ details.mais2>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--
 .pj .icone{position:absolute;left:16px;bottom:-22px;width:56px;height:56px;border-radius:12px;border:3px solid #fff;background:#0b2a1f;color:#D9AD70;object-fit:cover;display:flex;align-items:center;justify-content:center;font:600 24px Georgia,serif}
 .pj .dentro{padding:30px 16px 14px}.pj h3{margin:0;font:600 21px/1.25 "Cormorant Garamond",Cormorant,"Iowan Old Style",Georgia,serif}.pj .repo{display:flex;gap:6px;align-items:center;color:var(--m);font-size:11.5px;margin-top:3px}.pj .repo svg{width:13px;height:13px}
 .pj .tags{margin:10px 0 12px}.pj .contas{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--b);margin-top:10px;padding-top:10px;font-size:11px;color:var(--m)}.pj .contas b{display:block;font-size:17px;font-weight:650;color:var(--t)}
+#voltas{position:fixed;right:18px;bottom:18px;z-index:28;display:flex;flex-direction:column;gap:8px;width:min(320px,92vw)}
+.volta{background:#0b2a1f;color:#F8F5EF;border-radius:12px;overflow:hidden;box-shadow:0 12px 32px #04130d59;animation:entra .2s ease-out}.volta>div{display:flex;gap:12px;align-items:center;padding:11px 12px 10px 14px}.volta p{margin:0;flex:1;min-width:0;font-size:12.5px;font-weight:600}.volta small{display:block;font-weight:400;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.volta button{background:#D9AD70;border-color:#D9AD70;color:#10261c;font-weight:700;font-size:12px;padding:5px 11px}.volta button:hover{background:#e6bf86}.volta i{display:block;height:3px;background:#D9AD70;transform-origin:left;animation:corre 7s linear forwards}.volta:hover i,.volta:focus-within i{animation-play-state:paused}
+@keyframes corre{to{transform:scaleX(0)}}@keyframes entra{from{opacity:0;transform:translateY(10px)}}
 </style>
 <aside id="lado"></aside><main id="pag"></main><dialog id="dlg"></dialog><div id="toast" hidden></div>
 <script id="nucleo">
@@ -333,15 +337,21 @@ function modal(){const c=acha(D,aberto),d=$('#dlg');if(!c)return d.close();const
  ${campo('link','Relacionados',rel.map(x=>`<a href="#" class="rel" data-abrir="${esc(x.id)}" data-de="${esc(p.slug)}">${ico('lista')}#${x.num} ${esc(x.titulo)}</a>`).join('')||'<small>—</small>')}</details></div></div>`;
  pinturas()}
 const no=(id,f)=>x=>f(acha(x,id),x);
+/* aviso com desfazer: a ação já vale; desfazer devolve o card como estava */
+function ofereceVolta(titulo,c){const antes=JSON.parse(JSON.stringify(c)),projeto=slug;let caixa=$('#voltas');if(!caixa){caixa=document.createElement('div');caixa.id='voltas';document.body.append(caixa)}
+ const e=document.createElement('div');e.className='volta';e.setAttribute('role','status');e.innerHTML=`<div><p>${esc(titulo)}<small>#${+c.num} ${esc(c.titulo)}</small></p><button>Desfazer</button></div><i></i>`;caixa.append(e);
+ e.querySelector('i').addEventListener('animationend',()=>e.remove());
+ e.querySelector('button').onclick=()=>{e.remove();const agora=slug;slug=projeto;muda(`desfez: ${titulo.toLowerCase()} "${antes.titulo}"`,x=>{const L=P(x).cards,i=L.findIndex(k=>k.id===antes.id);if(i<0)L.push(antes);else L[i]={...L[i],col:antes.col,aprovado:antes.aprovado,pausado:antes.pausado}},antes.id);slug=agora;pinta()}}
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&!e.target.matches?.('input,textarea')){const b=[...document.querySelectorAll('.volta button')].pop();if(b){e.preventDefault();b.click()}}});
 function acao(a){const c=acha(D,aberto),id=aberto,d=$('#dlg'),diz=t=>{const e=$('#falta');e.hidden=false;e.textContent=t;e.scrollIntoView({block:'nearest'})};
  if(a==='fecha')return d.close();if(a==='edita'){editando=!editando;return modal()}if(a==='cancela'){editando=false;return modal()}
  if(a==='copia'){navigator.clipboard?.writeText(location.origin+location.pathname+'?p='+slug+'&card='+id);return aviso('Link copiado.')}
  if(a==='repo')return void window.open('https://'+P().repo.replace(/^https:\/\//,''),'_blank','noopener');
- if(a==='apaga'){if(!confirm('Excluir esta issue?'))return;d.close();return muda(`excluiu "${c.titulo}"`,x=>{P(x).cards=P(x).cards.filter(k=>k.id!==id)})}
+ if(a==='apaga'){d.close();ofereceVolta('Issue excluída',c);return muda(`excluiu "${c.titulo}"`,x=>{P(x).cards=P(x).cards.filter(k=>k.id!==id)})}
  if(a==='mandar')muda(`mandou fazer "${c.titulo}"`,no(id,k=>{k.col='afazer';if(falta({...k,col:'backlog'},'afazer').length)k.pedirIA=true}),id);
  if(a==='pausa')muda(`${c.pausado?'retomou':'pausou'} "${c.titulo}"`,no(id,k=>{k.pausado=!k.pausado}),id);
- if(a==='para'){if(c.col!=='fazendo'&&c.col!=='afazer')return diz('Só dá para parar o que está na fila ou em execução.');muda(`parou "${c.titulo}"`,no(id,k=>{k.col='backlog';delete k.pausado}),id)}
- if(a==='aprova'){const r=falta(c,'feito',true);if(r.length)return diz('Falta: '+r.join(', '));muda(`aprovou "${c.titulo}"`,no(id,k=>{k.col='feito';k.aprovado=agoraBR()}),id)}
+ if(a==='para'){if(c.col!=='fazendo'&&c.col!=='afazer')return diz('Só dá para parar o que está na fila ou em execução.');ofereceVolta('Voltou ao backlog',c);muda(`parou "${c.titulo}"`,no(id,k=>{k.col='backlog';delete k.pausado}),id)}
+ if(a==='aprova'){const r=falta(c,'feito',true);if(r.length)return diz('Falta: '+r.join(', '));d.close();ofereceVolta('Aprovado',c);muda(`aprovou "${c.titulo}"`,no(id,k=>{k.col='feito';k.aprovado=agoraBR()}),id);return}
  if(a==='ajuste'){modoAjuste=true;subaba='comentarios';modal();focaFala()}}
 function cria(col,t){const id='c'+Date.now();muda(`criou "${t}"`,x=>{const p=P(x);if(!acha(x,id))p.cards.push({id,num:novoNum(p),col,titulo:t,desc:'',pri:2,criterios:[],coment:[],pedirIA:col!=='backlog',criado:agoraBR()})},id);return id}
 async function anexa(f){const id=aberto;if(tarefa)return;if(f.size>8e6)return aviso('Arquivo grande demais: até 8 MB.');if(window.PREVIA)return aviso('Na prévia não há envio.');
@@ -371,7 +381,7 @@ document.addEventListener('keydown',e=>{if(e.target.name==='msg'&&e.key==='Enter
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tirar-img]');if(b){rasc.imgs.splice(+b.dataset.tirarImg,1);modal();focaFala()}});
 function mostra(cam){arquivo(cam).then(u=>{if(!u)return aviso('Não consegui abrir o anexo.');if(!ehImg(cam)){const a=document.createElement('a');a.href=u;a.download=cam.split('/').pop();return a.click()}const f=document.createElement('div');f.id='foto';f.innerHTML=`<img src="${esc(u)}" alt="">`;f.onclick=()=>f.remove();($('#dlg').open?$('#dlg'):document.body).append(f)})}
 let ultimo=['',0];
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.outerHTML,n=Date.now();if(k===ultimo[0]&&n-ultimo[1]<400){e.preventDefault();e.stopImmediatePropagation()}ultimo=[k,n]},true);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('.volta'))return;const k=b.outerHTML,n=Date.now();if(k===ultimo[0]&&n-ultimo[1]<400){e.preventDefault();e.stopImmediatePropagation()}ultimo=[k,n]},true);
 /* 3. validação ao sair do campo */
 function erroDe(i){const v=i.value.trim();if(i.name==='url'&&!repoDe(v))return 'Cole um link como github.com/usuario/projeto';if(i.name==='k'&&!/^(github_pat_\w{20,}|gh[pousr]_\w{20,})$/.test(chaveDe(v)))return 'A chave começa com github_pat_ e é copiada inteira';if((i.name==='titulo'||i.name==='t')&&!v)return 'Escreva alguma coisa';if(i.name==='nome'&&!v)return 'O projeto precisa de um nome';return ''}
 function valida(i){const f=i.closest('form')||i.parentElement,dono=f.matches('.criar,#fala')?f:i;dono.parentElement.querySelectorAll(':scope>.ec').forEach(x=>x.remove());const m=erroDe(i);i.setAttribute('aria-invalid',!!m);if(m){const s=document.createElement('small');s.className='ec';s.textContent=m;dono.after(s)}return !m}
