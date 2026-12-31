@@ -159,6 +159,9 @@ header .data{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px
 .areas{display:flex;gap:4px;flex-wrap:wrap;align-items:center;background:#f6f3ec;border-radius:12px;padding:5px;margin-top:4px;flex:none}.areas button{display:flex;align-items:center;gap:7px;border:0;background:none;border-radius:9px;padding:8px 14px;font:600 12.5px/1 inherit;font-family:inherit;color:#4a514c;cursor:pointer;box-shadow:none;border-bottom:2px solid transparent}.areas svg{width:16px;height:16px}.areas button.on{background:#e0f0e2;color:var(--f);border-bottom-color:#2f7a46}.areas button:hover:not(.on){background:#ede9df}.areas .maisArea{margin-left:auto;border:1px solid var(--b);padding:7px 10px}#novaArea{margin-left:auto}#novaArea input{width:170px;padding:6px 10px}
 .canal{display:flex;gap:24px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px 16px;flex:none}#insta{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}#insta label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--m)}#insta input{min-width:230px}#insta a{display:flex;gap:5px;align-items:center;font-size:12.5px;align-self:center}#insta a svg{width:14px;height:14px}
 .metricas{display:flex;gap:22px;align-items:center;flex-wrap:wrap;font-size:11.5px;color:var(--m)}.metricas b{display:block;font-size:19px;color:var(--t,#1d221f)}
+#pedir{display:flex;flex-direction:column;gap:12px}#pedir label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--m);min-width:0}#pedir textarea{width:100%;font:inherit;font-size:13.5px;line-height:1.5;border:1px solid var(--b);border-radius:8px;padding:10px 12px;resize:vertical;color:#1d221f}.linhaF{display:grid;grid-template-columns:2fr 2fr 1fr;gap:10px}#pedir .emseq{flex-direction:row;align-items:center;gap:8px}#pedir .emseq input{width:auto}#pedir>button{align-self:flex-start}
+.pedidoF{display:flex;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--b)}.pedidoF>div{flex:1;min-width:0}.pedidoF p{margin:0;white-space:pre-wrap;font-size:13px}.pedidoF small{color:var(--m);font-size:11px}summary{cursor:pointer;font-size:13px}details .criar{margin-top:10px}
+@media(max-width:900px){.linhaF{grid-template-columns:1fr}}
 </style>
 <aside id="lado"></aside><main id="pag"></main><dialog id="dlg"></dialog><div id="toast" hidden></div>
 <script id="nucleo">
@@ -311,7 +314,7 @@ function projeto(){const p=P();if(!areas(p).some(a=>a.id===area))area='dev';cons
  ${abasArea(p,area)}${canal(p)}<nav>${[['kanban','Kanban','kanban'],['issues',`Issues (${C.length})`,'lista'],['agentes',`Agentes (${ag})`,'pessoas'],['agendamentos','Agendamentos','cal'],['atividade','Atividade','atv'],['config','Configurações','eng']].map(([k,t,i])=>`<button data-aba="${k}" class="${aba===k?'on':''}">${ico(i)}${t}</button>`).join('')}</nav>${corpo}`}
 const paginaChave=()=>`<div class="centro"><h1>Conectar ao GitHub</h1><p>Só na primeira vez, neste navegador.</p><ol><li><a href="${NOVA_CHAVE}" target="_blank" rel="noopener"><u>Criar a chave no GitHub</u></a> (já vem com as permissões marcadas).</li><li>Em <b>Repository access</b>, marque <b>${esc(REPO.split('/')[1])}</b> e os projetos que quiser acompanhar.</li><li>Gere, copie e cole aqui:</li></ol><form id="conecta"><input name="k" type="password" placeholder="github_pat_…" autocomplete="off" required><button class="p">Conectar</button></form>${erroChave?`<p class="erro">${esc(erroChave)}</p>`:''}</div>`;
 const todos=()=>D.projetos.flatMap(p=>p.cards.map(c=>({...c,_p:p})));
-const MENU=[['inicio','Dashboard','casa'],['projetos','Projetos','pasta'],['agentes','Agentes','robo'],['agendamentos','Agenda','cal'],['roadmap','Roadmap','rota'],['objetivos','Objetivos','alvo'],['relatorios','Relatórios','graf'],0,['ideias','Inbox de ideias','caixa'],['arquivo','Arquivo','arq']];
+const MENU=[['inicio','Dashboard','casa'],['projetos','Projetos','pasta'],['agentes','Agentes','robo'],['agendamentos','Agenda e fila','cal'],['roadmap','Roadmap','rota'],['objetivos','Objetivos','alvo'],['relatorios','Relatórios','graf'],0,['ideias','Inbox de ideias','caixa'],['arquivo','Arquivo','arq']];
 function cartao(p){const n=k=>p.cards.filter(c=>c.col===k).length,pc=p.cards.length?Math.round(n('feito')/p.cards.length*100):0,est={play:['Em execução','#6fcf97'],pause:['Pausado','#e0a94f'],stop:['Parado','#d9736a']}[p.estado||'play'];
  return `<article class="pj" data-proj="${esc(p.slug)}" tabindex="0"><div class="faixa" ${p.banner?`data-arte="${esc(p.banner)}"`:''}><span class="estado"><span class="bola" style="background:${est[1]}"></span>${est[0]}</span>${p.capa?`<img class="icone" data-arte="${esc(p.capa)}" alt="">`:`<span class="icone">${esc(p.nome[0])}</span>`}</div>
  <div class="dentro"><h3>${esc(p.nome)}</h3><div class="repo">${GH}${esc((p.repo||'').replace(/^(https:\/\/)?github\.com\//,''))}</div><div class="tags">${(p.tec||'').split(',').map(t=>t.trim()).filter(Boolean).map(tag).join('')}</div>
@@ -339,11 +342,27 @@ function inicio(T){const val=T.filter(c=>c.col==='validar').sort((a,b)=>a.pri-b.
  <div class="pedidos">${val.map(c=>`<article class="pedido" tabindex="0" data-abrir="${esc(c.id)}" data-de="${esc(c._p.slug)}">${c.img?`<img data-arte="${esc(c.img)}" alt="">`:'<div class="semimg">sem imagem</div>'}<div><h3>${esc(c.titulo)}</h3><p>${esc(c.objetivo||c.desc)}</p><span class="ver">Ver e decidir →</span></div></article>`).join('')}</div>
  <div class="painel iguais">${bloco('Os agentes estão fazendo',faz,'Nada em andamento.')}${bloco('Na fila, ainda não começou',fila,'A fila está vazia.')}</div>
  <div class="caixa solta">${feitas} de ${T.length} tarefas concluídas<div class="pct"><div class="linhaP"><i style="width:${pc}%"></i></div>${pc}%</div></div>`}
+let ped={texto:'',destino:'gerente',onde:'',dia:'',seq:false};
+const DESTINOS={gerente:'Entregar ao gerente (instrução livre)',afazer:'Virar tarefas em A fazer',backlog:'Só guardar no Backlog'};
 function agenda(T){const abertas=T.filter(c=>c.col!=='feito'),com=abertas.filter(c=>c.inicio||c.prazo).sort((a,b)=>String(a.inicio||a.prazo).localeCompare(b.inicio||b.prazo)),dias={};
  for(const c of com)(dias[c.inicio||c.prazo]??=[]).push(c);
- return `${intro('Agenda','Escolha uma tarefa e um dia. No dia marcado eu a mando para o dev, desde que a sessão do gerente esteja aberta.')}
- <form class="criar" id="marca"><select name="card" required><option value="">Qual tarefa?</option>${abertas.map(c=>`<option value="${esc(c._p.slug+'|'+c.id)}">#${+c.num} ${esc(c.titulo)}</option>`).join('')}</select><input type="date" name="dia" required><button class="p">Marcar</button></form>
- ${Object.entries(dias).map(([d,L])=>bloco(new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'}),L,'')).join('')||'<div class="caixa vazio">Nada marcado.</div>'}`}
+ const ondes=D.projetos.flatMap(p=>areas(p).map(a=>[p.slug+'|'+a.id,p.nome+' · '+a.nome])),L=(D.pedidos||[]).filter(x=>x.estado!=='cancelado'),fila=L.filter(x=>x.estado==='na fila'),feitos=L.filter(x=>x.estado!=='na fila').slice(-6).reverse();
+ const item=x=>`<div class="pedidoF"><div><p>${esc(x.texto)}</p><small>${esc(ondes.find(o=>o[0]===x.onde)?.[1]||'Todos os projetos')} · ${x.dia?'a partir de '+dia(x.dia+'T12:00'):'assim que der'}${x.resposta?' · '+esc(x.resposta):''}</small></div>${x.estado==='na fila'?`<button type="button" data-tira-pedido="${esc(x.id)}">Cancelar</button>`:''}</div>`;
+ return `${intro('Agenda e fila de pedidos','Deixe aqui o que quer, mesmo sem tokens ou com o computador do gerente desligado. Quando a sessão voltar, ele pega a fila.')}
+ <form class="caixa solta" id="pedir"><label>O que é para fazer? Uma linha para cada passo.<textarea name="texto" rows="5" required placeholder="Ex.:&#10;Refazer o ombro do Davi&#10;Depois gravar o vídeo da caminhada&#10;Depois mostrar no quadro">${esc(ped.texto)}</textarea></label>
+ <div class="linhaF"><label>O que fazer com isso<select name="destino">${Object.entries(DESTINOS).map(([k,t])=>`<option value="${k}" ${ped.destino===k?'selected':''}>${t}</option>`).join('')}</select></label>
+ <label>Onde<select name="onde">${ondes.map(([k,t])=>`<option value="${esc(k)}" ${ped.onde===k?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+ <label>Começar em (opcional)<input type="date" name="dia" value="${esc(ped.dia)}"></label></div>
+ <label class="emseq"><input type="checkbox" name="seq" ${ped.seq?'checked':''}> Em sequência: cada passo só começa depois que eu aprovar o anterior</label><button class="p">Colocar na fila</button></form>
+ ${fila.length?`<div class="caixa"><div class="cabeca">Esperando o gerente</div>${fila.map(item).join('')}</div>`:''}${feitos.length?`<div class="caixa"><div class="cabeca">Já entregues</div>${feitos.map(item).join('')}</div>`:''}
+ <details class="caixa solta"><summary>Marcar um dia para uma tarefa que já existe</summary>
+ <form class="criar" id="marca"><select name="card" required><option value="">Qual tarefa?</option>${abertas.map(c=>`<option value="${esc(c._p.slug+'|'+c.id)}">#${+c.num} ${esc(c.titulo)}</option>`).join('')}</select><input type="date" name="dia" required><button class="p">Marcar</button></form></details>
+ ${Object.entries(dias).map(([d,L])=>bloco(new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'}),L,'')).join('')}`}
+function pedir(){const passos=ped.texto.split('\n').map(titulos).filter(Boolean);if(!passos.length)return aviso('Escreva o que é para fazer.');
+ const onde=ped.onde||D.projetos[0].slug+'|dev',[s,ar]=onde.split('|'),{destino,dia:quando,seq}=ped,base=Date.now();
+ if(destino==='gerente'){const texto=(seq?passos.map((t,i)=>`${i+1}. ${t}`):passos).join('\n');muda('deixou um pedido na fila',x=>{x.pedidos??=[];if(!x.pedidos.some(y=>y.id==='p'+base))x.pedidos.push({id:'p'+base,texto,onde,dia:quando,estado:'na fila',criado:agoraBR()})})}
+ else{const antes=slug;slug=s;muda(`criou ${passos.length} tarefa(s) pela fila`,x=>{const p=P(x);let ant=null;passos.forEach((t,i)=>{const id='c'+(base+i);if(!acha(x,id)){const n=novoNum(p);p.cards.push({id,num:n,area:ar,col:seq&&i?'backlog':destino,titulo:t,desc:seq&&i?`Começa depois que #${ant.num} for aprovada.`:'',...(seq&&i?{depois:ant.id,vaiPara:destino}:{}),...(quando?{inicio:quando}:{}),pri:2,criterios:[],coment:[],pedirIA:destino!=='backlog',criado:agoraBR()})}ant=acha(x,id)})});slug=antes}
+ ped={texto:'',destino,onde,dia:'',seq};pinta();aviso(destino==='gerente'?'Na fila. O gerente pega quando voltar.':'Tarefas criadas.')}
 function resumo(T){const n=k=>T.filter(c=>c.col===k),lin=(t,L)=>L.length?`\n${t} (${L.length}):\n`+L.map(c=>`- ${c.titulo}`).join('\n')+'\n':'';
  return `${D.projetos.map(p=>p.nome).join(', ')}: ${n('feito').length} de ${T.length} tarefas concluídas.\n`+lin('Concluídas',n('feito'))+lin('Para validar',n('validar'))+lin('Em andamento',n('fazendo'))+lin('Na fila',n('afazer'))}
 function relatorios(T){const m={};for(const c of T){const a=c.agente||'Sem responsável';(m[a]??={f:0,a:0})[c.col==='feito'?'f':'a']++}
@@ -447,6 +466,7 @@ document.addEventListener('toggle',e=>{if(e.target.classList?.contains('mais2'))
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('.pj,.pedido'))e.target.click()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.closest('.nova')){e.preventDefault();pinta()}});
 document.addEventListener('click',e=>{const t=s=>e.target.closest(s);let x;
+ if(x=t('[data-tira-pedido]')){const id=x.dataset.tiraPedido;return void muda('cancelou um pedido da fila',d=>{const y=d.pedidos?.find(y=>y.id===id);if(y)y.estado='cancelado'})}
  if(t('[data-copia-resumo]'))return navigator.clipboard?.writeText(resumo(todos())).then(()=>aviso('Resumo copiado.'),()=>aviso('Não consegui copiar.'));
  if(x=t('[data-tarefa]')){if(x.dataset.tarefa==='cancela'){x.disabled=true;return tarefa.ctrl.abort()}tarefa=null;return passos()}
  if(e.target.closest('a[href="#"]'))e.preventDefault();
@@ -481,8 +501,9 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const
  else if(f.id==='edita'){editando=false;muda(`editou "${v.titulo}"`,no(aberto,k=>{const old=k.criterios||[],{crit,...r}=v;Object.assign(k,r,{estimativa:estimativa(r.estimativa),titulo:titulos(v.titulo)||k.titulo,criterios:crit.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({t,ok:!!old.find(o=>o.t===t)?.ok}))})}),aberto)}
  else if(f.id==='cfg')muda('mudou as configurações',d=>Object.assign(P(d),v));
  else if(f.id==='novoProj')adiciona(v.url);
+ else if(f.id==='pedir')pedir();
  else if(f.id==='marca'){const[s,id]=v.card.split('|'),antes=slug;slug=s;muda('agendou uma tarefa',x=>{acha(x,id).inicio=v.dia},id);slug=antes}});
-document.addEventListener('input',e=>{if(e.target.id!=='busca')return;busca=e.target.value;if(tela!=='projeto'){slug??=D.projetos[0]?.slug;tela='projeto';aba='issues';return pinta()}if(aba==='kanban'){$('.quadro').innerHTML=colunas(P());pinturas()}else pinta()});
+document.addEventListener('input',e=>{if(e.target.closest?.('#pedir')){const k=e.target.name;if(k)ped[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;return}if(e.target.id!=='busca')return;busca=e.target.value;if(tela!=='projeto'){slug??=D.projetos[0]?.slug;tela='projeto';aba='issues';return pinta()}if(aba==='kanban'){$('.quadro').innerHTML=colunas(P());pinturas()}else pinta()});
 document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.card');if(c)e.dataTransfer.setData('text',c.dataset.id)});
 document.addEventListener('dragover',e=>{const s=e.target.closest('.col');if(s){e.preventDefault();s.classList.add('sobre')}});
 document.addEventListener('dragleave',e=>e.target.closest?.('.col')?.classList.remove('sobre'));
