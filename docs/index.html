@@ -167,6 +167,7 @@ header .data{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px
 .chave{position:relative;width:34px;height:20px;flex:none}.chave input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1;width:100%;height:100%}.chave i{position:absolute;inset:0;border-radius:99px;background:#d6d0c1;transition:.15s}.chave i:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}.chave input:checked+i{background:var(--f)}.chave input:checked+i:after{left:16px}.chave input:focus-visible+i{outline:2px solid #d9ad70}
 .agente p{margin:0;font-size:12.5px;line-height:1.5}.agente details{border-top:1px solid var(--b);padding-top:8px}.agente details>label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--m);margin:8px 0}.agente textarea{font:inherit;font-size:12.5px;border:1px solid var(--b);border-radius:8px;padding:8px;width:100%;resize:vertical}.agente small{color:var(--m);font-size:11px}.pensa ul{margin:4px 0 6px;padding-left:18px;font-size:12px;line-height:1.5}.pensa small{display:block;margin-top:6px}.agente .linha,.agente .reg{margin:0 -16px}
 .hist{display:flex;justify-content:flex-start;gap:14px;width:100%;padding:9px 16px;border:0;border-top:1px solid var(--b);background:none;font:inherit;font-size:13px;text-align:left;color:inherit;border-radius:0;box-shadow:none}button.hist{cursor:pointer}button.hist:hover{background:#f8f5ee}.hist time{color:var(--m);font-variant-numeric:tabular-nums;flex:none}
+#novaArea{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:auto}#novaArea [data-pronta]{border:1px dashed var(--b);background:#fff}
 .equipe{margin:6px 0 0;font-size:15px;flex:none}
 </style>
 <aside id="lado"></aside><main id="pag"></main><dialog id="dlg"></dialog><div id="toast" hidden></div>
@@ -292,7 +293,7 @@ function card(c){const k=c.criterios||[],ok=k.filter(x=>x.ok).length,pct=k.lengt
  <div class="tags">${etqs(c).map(tag).join('')}${c.pedirIA?tag('IA preparando'):''}${c.pausado?tag('pausada'):''}</div>
  <div class="rod">${k.length?`<span>${ico('lista')}${ok}/${k.length}</span>`:''}${c.coment?.length?`<span>${ico('balao')}${c.coment.length}</span>`:''}${c.commits?.length?`<span>${ico('ramo')}${c.commits.length}</span>`:''}${c.prazo?`<span>${ico('cal')}${dia(c.prazo)}</span>`:''}${c.agente?`<span class="fim">${esc(c.agente)}</span>`:''}</div></div>`}
 const casa=(c,q)=>(c.titulo+' '+c.desc+' '+etqs(c).join(' ')+' '+c.agente+' #'+c.num).toLowerCase().includes(q);
-const AREAS=[{id:'dev',nome:'Desenvolvimento'},{id:'mkt',nome:'Marketing'}],areas=p=>p.areas?.length?p.areas:AREAS,areaDe=c=>c.area||'dev',iconeArea=a=>ico(a.id==='dev'?'codigo':a.id==='mkt'?'anuncio':'lista');
+const AREAS=[{id:'dev',nome:'Desenvolvimento'},{id:'mkt',nome:'Marketing'}],ICONES={dev:'codigo',mkt:'anuncio'},areas=p=>p.areas?.length?p.areas:AREAS,areaDe=c=>c.area||'dev',iconeArea=a=>ico(ICONES[a.id]||'lista');
 const abasArea=(p,sel)=>`<div class="areas">${areas(p).map(a=>`<button type="button" data-area="${esc(a.id)}" data-de="${esc(p.slug)}" class="${a.id===sel?'on':''}">${iconeArea(a)}${esc(a.nome)}</button>`).join('')}<button type="button" class="maisArea" data-novaarea="${esc(p.slug)}" title="Nova área">${ico('mais')}</button></div>`;
 const perfil=v=>String(v||'').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/^@/,'').split(/[/?#]/)[0].replace(/[^\w.]/g,'').slice(0,30);
 function canal(p){const a=areas(p).find(x=>x.id===area);if(!a||area==='dev')return'';const u=a.insta,m=(a.metricas||[]).at(-1);
@@ -329,12 +330,25 @@ mkt:{
  'Métricas':{f:'Coleta seguidores, alcance e interações e diz o que funcionou.',m:'haiku',off:1},
  'Comunidade':{f:'Sugere respostas a comentários e mensagens. Nada é enviado sem o teu ok.',m:'haiku',off:1},
  'Fiscal de marketing':{f:'Confere cada peça: voz, fatos do livro, texto e formato, antes de chegar a você.',m:'haiku',off:1}}};
-const FICHAS=Object.assign({},EQUIPES.mkt,EQUIPES.dev),nomesDe=g=>Object.keys(EQUIPES[g]||{Manager:1});
+/* equipes prontas: não pertencem a projeto até serem escolhidas no + */
+const PRONTAS={lanc:'Lançamento',livro:'Livro',fin:'Financeiro'};
+Object.assign(EQUIPES,{lanc:{Manager:EQUIPES.mkt.Manager,
+ 'Loja':{f:'Monta a página na Steam ou itch.io: textos, imagens e classificação indicativa. Não publica sem o teu ok.',m:'sonnet',off:1},
+ 'Trailer e demo':{f:'Prepara o trailer e a versão de demonstração com o que já está aprovado.',m:'sonnet',off:1},
+ 'Testadores':{f:'Organiza quem testa, junta os relatos e separa o que é erro do que é opinião.',m:'haiku',off:1}},
+livro:{Manager:EQUIPES.mkt.Manager,
+ 'Editorial':{f:'Cuida do texto, das edições impressa e digital e do que o jogo não pode contradizer.',m:'sonnet',off:1},
+ 'Vendas do livro':{f:'Amazon, exemplar autografado e leitura online: descrição, preço que você definir e pedidos.',m:'haiku',off:1},
+ 'Leitores':{f:'Faz a ponte entre leitor e jogador e sugere respostas. Nada é enviado sem o teu ok.',m:'haiku',off:1}},
+fin:{Manager:EQUIPES.mkt.Manager,
+ 'Custos':{f:'Anota quanto se gasta com modelos, imagens e anúncios. Não faz pagamento nenhum.',m:'haiku',off:1},
+ 'Receitas':{f:'Anota o que entra do livro e do jogo e fecha o resumo do mês.',m:'haiku',off:1}}});
+const FICHAS=Object.assign({},...Object.values(EQUIPES).reverse()),nomesDe=g=>Object.keys(EQUIPES[g]||{Manager:1});
 const MODELOS={'':'Padrão (o mesmo do dev)',opus:'Opus: mais forte, gasta mais',sonnet:'Sonnet: equilibrado',haiku:'Haiku: rápido e barato'};
 const PRESETS={dev:{'Equipe atual':['Manager','Fiscal','Dev','Cenários','Cenas','Personagens','Correção'],'Foco em arte':['Manager','Fiscal','Cenários','Personagens','Correção','Direção de arte'],'Foco no jogo':['Manager','Fiscal','Dev','Cenas','Narrativa','Som e trilha','Testador'],'Economia':['Manager','Fiscal','Dev','Cenários']},
  mkt:{'Estudo':['Manager','Pesquisa'],'Peças-piloto':['Manager','Fiscal de marketing','Roteiro e legendas','Edição de vídeo','Arte e posts'],'Produção em lote':['Manager','Fiscal de marketing','Roteiro e legendas','Edição de vídeo','Arte e posts','Métricas','Comunidade'],'Tudo desligado':['Manager']}};
 const cfgAg=n=>D.agentes?.[n]||{},ligado=n=>n==='Manager'||(cfgAg(n).ativo??!FICHAS[n]?.off),modeloDe=n=>cfgAg(n).modelo??(FICHAS[n]?.m||'');
-function gradeAg(cards,g){if(!g)return ['dev','mkt'].map(k=>`<h3 class="equipe">${k==='dev'?'Desenvolvimento':'Marketing'}</h3>${gradeAg(cards.filter(c=>areaDe(c)===k),k)}`).join('');
+function gradeAg(cards,g){if(!g)return ['dev','mkt'].map(k=>`<h3 class="equipe">${k==='dev'?'Desenvolvimento':'Marketing'}</h3>${gradeAg(cards.filter(c=>areaDe(c)===k),k)}`).join('')+`<h3 class="equipe">Equipes prontas, fora de projeto</h3><div class="grade">${Object.entries(PRONTAS).map(([k,n])=>`<div class="caixa agente"><header class="agTopo">${ico('robo')}<b>${n}</b></header>${Object.entries(EQUIPES[k]).filter(([a])=>a!=='Manager').map(([a,v])=>`<p><b>${esc(a)}</b> (${v.m}): ${esc(v.f)}</p>`).join('')}<small>Para usar, abra um projeto e aperte o + ao lado das áreas.</small></div>`).join('')}</div>`;
  const m=agentes(cards),nomes=[...new Set([...nomesDe(g),...Object.keys(m)])].sort((a,b)=>ligado(b)-ligado(a)),presets=PRESETS[g]||{};
  const atual=Object.entries(presets).find(([,v])=>nomesDe(g).every(n=>ligado(n)===v.includes(n)))?.[0];
  return `${presets&&Object.keys(presets).length?`<div class="presets"><span>Preset</span>${Object.keys(presets).map(k=>`<button type="button" data-preset="${esc(k)}" data-grupo="${g}" class="${atual===k?'on':''}">${esc(k)}</button>`).join('')}${atual?'':'<em>Personalizado</em>'}</div>`:''}
@@ -531,7 +545,8 @@ document.addEventListener('click',e=>{const t=s=>e.target.closest(s);let x;
  if(x=t('[data-abrir]')){slug=x.dataset.de;area=areaDe(acha(D,x.dataset.abrir)||{});tela='projeto';aba='kanban';pinta();if($('#dlg').open){aberto=x.dataset.abrir;return modal()}return abre(x.dataset.abrir)}
  if(x=t('[data-m]'))return acao(x.dataset.m);if(t('#dlg'))return;
  if(x=t('[data-tela]')){tela=x.dataset.tela;trocando=false;pinta()}
- else if(x=t('[data-novaarea]')){const f=document.createElement('form');f.id='novaArea';f.dataset.de=x.dataset.novaarea;f.innerHTML='<input name="n" placeholder="Nome da área e Enter" autocomplete="off" maxlength="24" required>';x.replaceWith(f);f.n.focus()}
+ else if(x=t('[data-novaarea]')){const f=document.createElement('form');f.id='novaArea';f.dataset.de=x.dataset.novaarea;const ja=areas(P(D,f.dataset.de)).map(a=>a.id);f.innerHTML=Object.entries(PRONTAS).filter(([k])=>!ja.includes(k)).map(([k,n])=>`<button type="button" data-pronta="${k}" data-de="${esc(f.dataset.de)}">+ ${n}</button>`).join('')+'<input name="n" placeholder="Outra: nome e Enter" autocomplete="off" maxlength="24" required>';x.replaceWith(f);f.n.focus()}
+ else if(x=t('[data-pronta]')){const id=x.dataset.pronta;slug=x.dataset.de;area=id;tela='projeto';aba='agentes';muda(`criou a área ${PRONTAS[id]}`,d=>{const p=P(d,x.dataset.de);p.areas??=AREAS.map(a=>({...a}));if(!p.areas.some(a=>a.id===id))p.areas.push({id,nome:PRONTAS[id]})})}
  else if(t('#novaArea'))return;
  else if(x=t('[data-area]')){slug=x.dataset.de;area=x.dataset.area;tela='projeto';aba='kanban';pinta()}
  else if(x=t('[data-proj]')){slug=x.dataset.proj;area='dev';tela='projeto';aba='kanban';pinta()}
