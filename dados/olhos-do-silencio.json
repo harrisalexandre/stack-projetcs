@@ -1,0 +1,245 @@
+{
+ "nome": "Olhos do Silêncio",
+ "cards": [
+  {
+   "id": "c1",
+   "col": "afazer",
+   "titulo": "Fatia de terror no pátio, com som",
+   "desc": "Passos que continuam, sussurro de um lado, sino fora de hora, escuro fora do lampião, vulto que some.",
+   "agente": "Dev",
+   "pri": 0,
+   "tag": "terror",
+   "coment": []
+  },
+  {
+   "id": "c2",
+   "col": "fazendo",
+   "titulo": "Provas de \"alguém espiando\"",
+   "desc": "Uma no pátio (agachado atrás de arbusto ou portão) e uma na fresta de porta. Depois vale para todos os mapas.",
+   "agente": "Cenas + Dev",
+   "pri": 0,
+   "tag": "camera",
+   "coment": []
+  },
+  {
+   "id": "c3",
+   "col": "fazendo",
+   "titulo": "Ombro, cotovelo e punho no lugar certo",
+   "desc": "Pivôs anatômicos, ossos de apoio, no máximo 10% de perda de volume.",
+   "agente": "Correção",
+   "pri": 0,
+   "tag": "animacao",
+   "coment": []
+  },
+  {
+   "id": "c4",
+   "col": "fazendo",
+   "titulo": "Rostos dos NPCs menos finos",
+   "desc": "Corrigir na cabeça base: oval mais larga, queixo redondo, testa coberta.",
+   "agente": "Personagens",
+   "pri": 1,
+   "tag": "personagem",
+   "coment": []
+  },
+  {
+   "id": "c5",
+   "col": "fazendo",
+   "titulo": "Véu de renda da fiel",
+   "desc": "Translúcido, coque aparecendo, xale cruzado.",
+   "agente": "Personagens",
+   "pri": 1,
+   "tag": "personagem",
+   "coment": []
+  },
+  {
+   "id": "c6",
+   "col": "fazendo",
+   "titulo": "Calças, bispo, broche e costelas",
+   "desc": "Menino e Nunes com duas pernas; mitra firme; broche encostado; costelas esculpidas.",
+   "agente": "Personagens",
+   "pri": 1,
+   "tag": "personagem",
+   "coment": []
+  },
+  {
+   "id": "c7",
+   "col": "fazendo",
+   "titulo": "Quarto: cama macia e mural quase vazio",
+   "desc": "Espaço para 30 fotos; só a \"?\" no início e 3 no fim do capítulo 1.",
+   "agente": "Cenários",
+   "pri": 1,
+   "tag": "cenario",
+   "coment": []
+  },
+  {
+   "id": "c8",
+   "col": "fazendo",
+   "titulo": "Cenário vivo",
+   "desc": "Vento, folhas, corvos, pássaros, nuvens. O vento para antes de um evento.",
+   "agente": "Dev",
+   "pri": 1,
+   "tag": "cenario",
+   "coment": []
+  },
+  {
+   "id": "c9",
+   "col": "afazer",
+   "titulo": "Animação com peso (Davi primeiro)",
+   "desc": "Braço solto, quadril, pé sem deslizar, casaco e bolsa atrasando.",
+   "agente": "Correção",
+   "pri": 1,
+   "tag": "animacao",
+   "coment": []
+  },
+  {
+   "id": "c10",
+   "col": "afazer",
+   "titulo": "Garras, dentes, capas e cajado dos cultistas",
+   "desc": "",
+   "agente": "Personagens",
+   "pri": 2,
+   "tag": "personagem",
+   "coment": []
+  },
+  {
+   "id": "c11",
+   "col": "afazer",
+   "titulo": "Davi: roupa de trabalho, casa, banho, espelho e ferido",
+   "desc": "Arte em fonte/personagens/davi. O ferido mantém câmera, diário e lanterna.",
+   "agente": "Correção",
+   "pri": 2,
+   "tag": "personagem",
+   "coment": []
+  },
+  {
+   "id": "c12",
+   "col": "afazer",
+   "titulo": "Barra de vida e de fôlego no pesadelo",
+   "desc": "Sem fôlego ele ofega e os cultistas ouvem.",
+   "agente": "Cenas",
+   "pri": 2,
+   "tag": "jogo",
+   "coment": []
+  },
+  {
+   "id": "c13",
+   "col": "afazer",
+   "titulo": "Contador de filme com 7 fotos",
+   "desc": "O jogo mostra 6.",
+   "agente": "Dev",
+   "pri": 2,
+   "tag": "jogo",
+   "coment": []
+  },
+  {
+   "id": "c14",
+   "col": "backlog",
+   "titulo": "Capítulo 2: furtividade na prefeitura",
+   "desc": "Escrever o roteiro junto antes de começar.",
+   "agente": "",
+   "pri": 3,
+   "tag": "roteiro",
+   "coment": []
+  },
+  {
+   "id": "c15",
+   "col": "backlog",
+   "titulo": "Mapas em papel antigo dentro do jogo",
+   "desc": "Capela, apartamento e prefeitura. Não subir sem pedido.",
+   "agente": "",
+   "pri": 3,
+   "tag": "arte",
+   "coment": []
+  },
+  {
+   "id": "c16",
+   "col": "validar",
+   "titulo": "4 ajustes da planta da capela",
+   "desc": "Entrada estreita; casa paroquial à esquerda do pátio; torre fina com segunda escada; cemitério à direita. A arte da capela espera isso.",
+   "agente": "Alexandre",
+   "pri": 0,
+   "tag": "decisao",
+   "coment": []
+  },
+  {
+   "id": "c17",
+   "col": "validar",
+   "titulo": "Capela grande andável",
+   "desc": "Abrir ver-capela.bat no PC. 29 portas, 0 pontos escondidos, 60 fps.",
+   "agente": "Alexandre",
+   "pri": 1,
+   "tag": "cenario",
+   "coment": []
+  },
+  {
+   "id": "c18",
+   "col": "validar",
+   "titulo": "Mãos, câmera e lampião do Davi",
+   "desc": "Já no jogo.",
+   "agente": "Alexandre",
+   "pri": 1,
+   "tag": "personagem",
+   "coment": []
+  },
+  {
+   "id": "c19",
+   "col": "validar",
+   "titulo": "Escritório e casa em 3D",
+   "desc": "Primeiras versões.",
+   "agente": "Alexandre",
+   "pri": 2,
+   "tag": "cenario",
+   "coment": []
+  },
+  {
+   "id": "c20",
+   "col": "validar",
+   "titulo": "Manga do casaco",
+   "desc": "Fechar o vão no pulso? É mudar a roupa.",
+   "agente": "Alexandre",
+   "pri": 3,
+   "tag": "decisao",
+   "coment": []
+  },
+  {
+   "id": "c21",
+   "col": "feito",
+   "titulo": "Roteiro do capítulo 1",
+   "desc": "Na aba Contexto.",
+   "agente": "Mac",
+   "pri": 2,
+   "tag": "roteiro",
+   "coment": []
+  },
+  {
+   "id": "c22",
+   "col": "feito",
+   "titulo": "Planta da prefeitura aprovada",
+   "desc": "Repartição no capítulo 1; prédio todo no 2.",
+   "agente": "Mac",
+   "pri": 2,
+   "tag": "roteiro",
+   "coment": []
+  },
+  {
+   "id": "c23",
+   "col": "feito",
+   "titulo": "Davi não some mais atrás de parede e porta",
+   "desc": "Era 42,8% do chão; agora 0.",
+   "agente": "Cenas",
+   "pri": 1,
+   "tag": "camera",
+   "coment": []
+  },
+  {
+   "id": "c24",
+   "col": "feito",
+   "titulo": "Arte das roupas e expressões do Davi salva",
+   "desc": "",
+   "agente": "Mac",
+   "pri": 2,
+   "tag": "arte",
+   "coment": []
+  }
+ ]
+}

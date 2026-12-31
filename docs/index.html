@@ -1,0 +1,80 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com">
+<meta name="robots" content="noindex"><title>Quadro dos projetos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#171318;color:#e8dfd0;font:14px/1.4 system-ui,sans-serif}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid #352c34}
+button,input,select,textarea{font:inherit;color:inherit;background:#241d25;border:1px solid #453a44;border-radius:4px;padding:6px 10px}
+button{cursor:pointer}button.on{background:#d3a85a;color:#171318;border-color:#d3a85a}#busca{flex:1;min-width:140px}
+main{display:flex;gap:10px;padding:12px;overflow-x:auto;align-items:flex-start}
+.col{flex:1 0 250px;background:#1e1920;border-top:3px solid var(--c);border-radius:4px;padding:8px;min-height:70vh}.col.sobre{outline:1px dashed var(--c)}
+h2{font-size:14px;margin:2px 4px 8px}h2 span{opacity:.6;font-weight:400}
+.card{background:#272029;border-left:3px solid var(--p);border-radius:4px;padding:8px 10px;margin-bottom:8px;cursor:grab}
+.card b{display:block;margin:2px 0}.card p{margin:0;opacity:.65;font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.et{font-size:11px;opacity:.75;margin-right:8px}
+dialog{width:min(560px,94vw);background:#1e1920;color:inherit;border:1px solid #453a44;border-radius:6px}dialog label{display:block;margin:8px 0 2px;font-size:12px;opacity:.7}
+dialog input,dialog textarea,dialog select{width:100%}.fila{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.fila>*{width:auto}
+.com{border-top:1px solid #352c34;padding:6px 0;white-space:pre-wrap}
+#ctx{max-width:820px;margin:0 auto;padding:14px;white-space:pre-wrap}#ctx h3{color:#d3a85a;margin:14px 0 0}
+#aviso{padding:4px 14px;font-size:12px;opacity:.75}
+</style>
+<header id="topo"></header><div id="aviso"></div><main id="quadro"></main><article id="ctx" hidden></article><dialog id="dlg"></dialog>
+<script>
+const REPO='harrisalexandre/stack-projetcs',PROJ=[['olhos-do-silencio','Olhos do Silêncio']];
+const COLS=[['backlog','Backlog','#8a8390'],['afazer','A fazer','#5b9be0'],['fazendo','Fazendo','#e0a04a'],['validar','Pra ti validar','#a57be0'],['feito','Feito','#57b884']];
+const PRI=['#d9534f','#e0a04a','#5b9be0','#6d6672'];
+let proj=PROJ[0][0],aba='quadro',dados={cards:[]},busca='',erro='';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chave=()=>{try{return localStorage.getItem('quadro-chave')}catch{return null}};
+const previa=()=>window.PREVIA;
+const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))),deb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+async function gh(cam,op){const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${cam}`,{cache:'no-store',...op,headers:{Authorization:'Bearer '+chave(),Accept:'application/vnd.github+json'}});if(!r.ok){const e=new Error('GitHub respondeu '+r.status);e.status=r.status;throw e}return r.json()}
+async function carrega(){
+ if(previa()){dados=previa().dados;return pinta()}
+ if(!chave())return pinta();
+ try{dados=JSON.parse(deb64((await gh(`dados/${proj}.json`)).content));erro=''}catch(e){erro=e.message}
+ pinta()}
+/* cada mudança é aplicada sobre a versão mais nova do arquivo; em conflito, lê de novo */
+let fila=Promise.resolve();
+function muda(msg,f){f(dados);pinta();if(previa())return;
+ fila=fila.then(async()=>{for(let i=0;i<4;i++){try{const a=await gh(`dados/${proj}.json`),d=JSON.parse(deb64(a.content));f(d);
+  await gh(`dados/${proj}.json`,{method:'PUT',body:JSON.stringify({message:'quadro: '+msg,sha:a.sha,content:b64(JSON.stringify(d,null,1))})});dados=d;erro='';break}
+  catch(e){erro='Não salvou: '+e.message;if(e.status!==409)break}}pinta()})}
+const acha=(d,id)=>d.cards.find(c=>c.id===id);
+function pinta(){
+ $('#topo').innerHTML=PROJ.map(([k,n])=>`<button data-p="${k}" class="${k===proj?'on':''}">${n}</button>`).join('')+
+ `<button data-a="quadro" class="${aba==='quadro'?'on':''}">Quadro</button><button data-a="ctx" class="${aba==='ctx'?'on':''}">Contexto</button>
+ <input id="busca" placeholder="Buscar" value="${esc(busca)}"><button id="novo">+ Novo card</button><button id="key">Chave</button>`;
+ $('#aviso').textContent=erro||(previa()?'Prévia local: o que mudar aqui não é salvo.':chave()?`${dados.cards.filter(c=>c.col==='feito').length} de ${dados.cards.length} feitos`:'Toque em "Chave" para ver e editar o quadro.');
+ $('#quadro').hidden=aba!=='quadro';$('#ctx').hidden=aba!=='ctx';
+ const q=busca.toLowerCase();
+ $('#quadro').innerHTML=COLS.map(([k,n,cor])=>{const L=dados.cards.filter(c=>c.col===k&&JSON.stringify(c).toLowerCase().includes(q)).sort((a,b)=>a.pri-b.pri);
+  return `<section class="col" data-c="${k}" style="--c:${cor}"><h2>${n} <span>${L.length}</span></h2>${L.map(c=>`<div class="card" draggable="true" data-id="${esc(c.id)}" style="--p:${PRI[c.pri]||PRI[2]}"><span class="et">P${+c.pri}</span><span class="et">${esc(c.agente)}</span><span class="et">${c.tag?'#'+esc(c.tag):''}</span><b>${esc(c.titulo)}</b><p>${esc(c.desc)}</p>${c.coment?.length?`<span class="et">${c.coment.length} comentário(s)</span>`:''}</div>`).join('')}</section>`}).join('')}
+async function contexto(){const el=$('#ctx');let t='';try{t=previa()?previa().roteiro:deb64((await gh(`dados/${proj}-roteiro.md`)).content)}catch(e){t='Sem acesso ao roteiro. '+e.message}
+ el.innerHTML=esc(t).replace(/^#+ (.*)$/gm,'<h3>$1</h3>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}
+function abre(id){const c=id?acha(dados,id):{col:'afazer',titulo:'',desc:'',pri:2,tag:'',agente:'',coment:[]},d=$('#dlg');
+ d.innerHTML=`<form method="dialog"><label>Título</label><input name="titulo" required value="${esc(c.titulo)}"><label>O que é</label><textarea name="desc" rows="4">${esc(c.desc)}</textarea>
+ <label>Coluna</label><select name="col">${COLS.map(([k,n])=>`<option value="${k}" ${k===c.col?'selected':''}>${n}</option>`).join('')}</select>
+ <label>Prioridade</label><select name="pri">${[0,1,2,3].map(p=>`<option value="${p}" ${p==c.pri?'selected':''}>P${p}</option>`).join('')}</select>
+ ${(c.coment||[]).map(m=>`<div class="com"><b>${esc(m.de)}</b> · ${esc(m.em)}\n${esc(m.texto)}</div>`).join('')}
+ <label>Comentar ou perguntar</label><textarea name="com" rows="2"></textarea>
+ <div class="fila"><button formnovalidate value="fecha">Fechar</button><button value="salva" class="on">Salvar</button></div></form>`;
+ d.returnValue='';d.showModal();
+ d.onclose=()=>{if(d.returnValue!=='salva')return;const f=Object.fromEntries(new FormData(d.querySelector('form'))),novo=id||'c'+Date.now(),
+  com=f.com.trim()&&{de:'Alexandre',em:new Date().toLocaleString('pt-BR'),texto:f.com.trim()};
+  muda(f.titulo,x=>{let k=acha(x,novo);if(!k){k={id:novo,agente:'',tag:'',coment:[]};x.cards.push(k)}
+   Object.assign(k,{titulo:f.titulo,desc:f.desc,col:f.col,pri:+f.pri});if(com)k.coment=[...(k.coment||[]),com]})}}
+document.addEventListener('click',e=>{const t=e.target;
+ if(t.dataset.p){proj=t.dataset.p;carrega()}
+ else if(t.dataset.a){aba=t.dataset.a;pinta();if(aba==='ctx')contexto()}
+ else if(t.id==='novo')abre();
+ else if(t.id==='key'){const k=prompt('Cole a chave do GitHub (fica só neste navegador). Deixe vazio para apagar.');if(k!==null){k?localStorage.setItem('quadro-chave',k.trim()):localStorage.removeItem('quadro-chave');dados={cards:[]};carrega()}}
+ else{const c=t.closest('.card');if(c)abre(c.dataset.id)}});
+document.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value;pinta();const i=$('#busca');i.focus();i.setSelectionRange(busca.length,busca.length)}});
+document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.card');if(c)e.dataTransfer.setData('text',c.dataset.id)});
+document.addEventListener('dragover',e=>{const s=e.target.closest('.col');if(s){e.preventDefault();s.classList.add('sobre')}});
+document.addEventListener('dragleave',e=>e.target.closest?.('.col')?.classList.remove('sobre'));
+document.addEventListener('drop',e=>{const s=e.target.closest('.col');if(!s)return;e.preventDefault();const id=e.dataTransfer.getData('text'),col=s.dataset.c,c=acha(dados,id);
+ if(c&&c.col!==col)muda(`${c.titulo} -> ${col}`,d=>{const k=acha(d,id);if(k)k.col=col})});
+carrega();setInterval(()=>{if(!$('#dlg').open&&!previa()&&document.visibilityState==='visible')carrega()},30000);
+</script>
