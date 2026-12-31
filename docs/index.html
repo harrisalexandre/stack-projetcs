@@ -141,6 +141,21 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;background:#ff
 input[type=date]{min-height:34px}main>*{flex-shrink:0}
 .caixa.ctx>b{display:inline;padding:0;border:0;font-size:inherit}.caixa.ctx h3{margin:16px 0 4px}.caixa.ctx h3:first-child{margin-top:0}
 .grade{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}.grade .caixa>b{display:flex}.grade .reg{grid-template-columns:22px 34px minmax(0,1fr)}.grade .reg>.tag,.grade .reg>span,.grade .reg>small{display:none}.grade .reg strong{white-space:normal}
+.intro h2{margin:0;font:600 24px/1.2 "Cormorant Garamond",Cormorant,"Iowan Old Style",Georgia,serif}.intro p{margin:2px 0 0;color:var(--m)}
+.pedidos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.pedido{background:#fff;border:1px solid var(--b);border-radius:12px;overflow:hidden;box-shadow:var(--s);cursor:pointer;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}.pedido:hover{transform:translateY(-2px);border-color:#cdbf9f}
+.pedido img,.pedido .semimg{width:100%;height:130px;object-fit:cover;background:#efe9dc;display:flex;align-items:center;justify-content:center;color:var(--m);font-size:12px}.pedido>div:last-child{padding:11px 13px;display:flex;flex-direction:column;gap:5px;flex:1}.pedido h3{margin:0;font-size:13.5px;line-height:1.3}.pedido p{margin:0;font-size:12px;color:var(--m);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ver{margin-top:auto;font-size:12px;font-weight:700;color:var(--f)}
+.painel.iguais{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}.nums.quatro{grid-template-columns:repeat(4,1fr)}.solta pre{white-space:pre-wrap;font:12px/1.55 ui-monospace,Menlo,monospace;background:#f8f5ee;border-radius:8px;padding:12px;margin:10px 0 0}
+.barra{display:grid;grid-template-columns:110px 1fr 120px;gap:10px;align-items:center;padding:7px 16px;font-size:12px}.barra>div{display:flex;height:9px;background:#f1ede4;border-radius:9px;overflow:hidden}.barra i{background:var(--f)}.barra i.ab{background:#d9ad70}.barra small{color:var(--m);font-size:11px}
+#marca select{flex:1;min-width:0}
+@media(max-width:900px){.painel.iguais{grid-template-columns:1fr}.nums.quatro{grid-template-columns:repeat(2,1fr)}#marca{flex-wrap:wrap}}
+header .data{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px 0 0;overflow:hidden;text-transform:none;text-align:left;cursor:pointer;font:inherit;color:inherit}header .data:hover{border-color:#cdbf9f}
+.folha{display:flex;flex-direction:column;align-items:center;justify-content:center;width:40px;height:100%;background:var(--f);color:#fff;line-height:1}.folha small{font-size:8.5px;text-transform:uppercase;letter-spacing:.1em;color:#d9ad70}.folha b{font-size:16px;font-variant-numeric:tabular-nums}
+.quando{display:flex;flex-direction:column;line-height:1.25}.quando b{font-size:12px}.quando small{font-size:11px;font-variant-numeric:tabular-nums;color:var(--m)}
+.rota{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}.rota section{display:flex;flex-direction:column;gap:7px;border-top:3px solid var(--f);padding-top:10px}.rota section:nth-child(n+2){border-color:#d9ad70}.rota section:nth-child(3){border-color:#cfc6b2}.rota section:nth-child(4){border-color:#8fb89a}
+.rota h3{margin:0;font-size:14px;display:flex;gap:7px;align-items:center}.rota h3 i{font:700 11px/19px system-ui;width:19px;text-align:center;border-radius:50%;background:var(--f);color:#fff}.rota h3 b{margin-left:auto;color:var(--m);font-weight:600}.rota small,.alvos small{color:var(--m);font-size:11.5px}
+.marco{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--b);border-radius:8px;padding:8px 10px;font:inherit;font-size:12px;color:inherit;cursor:pointer}.marco:hover{border-color:#cdbf9f}
+.alvos{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start}.alvos h3{margin:0;font-size:14px}.alvos .marco{margin-top:6px}.alvos .pct{margin:8px 0 4px}
+@media(max-width:900px){.rota{grid-template-columns:1fr}}
 </style>
 <aside id="lado"></aside><main id="pag"></main><dialog id="dlg"></dialog><div id="toast" hidden></div>
 <script id="nucleo">
@@ -287,7 +302,7 @@ function projeto(){const p=P(),C=p.cards,est=p.estado||'play',n=k=>C.filter(c=>c
  <nav>${[['kanban','Kanban','kanban'],['issues',`Issues (${C.length})`,'lista'],['agentes',`Agentes (${ag})`,'pessoas'],['agendamentos','Agendamentos','cal'],['atividade','Atividade','atv'],['config','Configurações','eng']].map(([k,t,i])=>`<button data-aba="${k}" class="${aba===k?'on':''}">${ico(i)}${t}</button>`).join('')}</nav>${corpo}`}
 const paginaChave=()=>`<div class="centro"><h1>Conectar ao GitHub</h1><p>Só na primeira vez, neste navegador.</p><ol><li><a href="${NOVA_CHAVE}" target="_blank" rel="noopener"><u>Criar a chave no GitHub</u></a> (já vem com as permissões marcadas).</li><li>Em <b>Repository access</b>, marque <b>${esc(REPO.split('/')[1])}</b> e os projetos que quiser acompanhar.</li><li>Gere, copie e cole aqui:</li></ol><form id="conecta"><input name="k" type="password" placeholder="github_pat_…" autocomplete="off" required><button class="p">Conectar</button></form>${erroChave?`<p class="erro">${esc(erroChave)}</p>`:''}</div>`;
 const todos=()=>D.projetos.flatMap(p=>p.cards.map(c=>({...c,_p:p})));
-const MENU=[['inicio','Dashboard','casa'],['projetos','Projetos','pasta'],['agentes','Agentes','robo'],['automacao','Automação','auto'],['agendamentos','Agendamentos','cal'],['relatorios','Relatórios','graf'],0,['ideias','Inbox de ideias','caixa'],['roadmap','Roadmap','rota'],['objetivos','Objetivos','alvo'],['arquivo','Arquivo','arq']];
+const MENU=[['inicio','Dashboard','casa'],['projetos','Projetos','pasta'],['agentes','Agentes','robo'],['agendamentos','Agenda','cal'],['roadmap','Roadmap','rota'],['objetivos','Objetivos','alvo'],['relatorios','Relatórios','graf'],0,['ideias','Inbox de ideias','caixa'],['arquivo','Arquivo','arq']];
 function cartao(p){const n=k=>p.cards.filter(c=>c.col===k).length,pc=p.cards.length?Math.round(n('feito')/p.cards.length*100):0,est={play:['Em execução','#6fcf97'],pause:['Pausado','#e0a94f'],stop:['Parado','#d9736a']}[p.estado||'play'];
  return `<article class="pj" data-proj="${esc(p.slug)}" tabindex="0"><div class="faixa" ${p.banner?`data-arte="${esc(p.banner)}"`:''}><span class="estado"><span class="bola" style="background:${est[1]}"></span>${est[0]}</span>${p.capa?`<img class="icone" data-arte="${esc(p.capa)}" alt="">`:`<span class="icone">${esc(p.nome[0])}</span>`}</div>
  <div class="dentro"><h3>${esc(p.nome)}</h3><div class="repo">${GH}${esc((p.repo||'').replace(/^(https:\/\/)?github\.com\//,''))}</div><div class="tags">${(p.tec||'').split(',').map(t=>t.trim()).filter(Boolean).map(tag).join('')}</div>
@@ -297,18 +312,43 @@ function corpoPag(){
  const T=todos();
  if(tela==='projetos')return `<form class="criar" id="novoProj"><input name="url" placeholder="Cole o link do repositório" required><button class="p">Adicionar</button></form><div class="projetos">${D.projetos.map(cartao).join('')}</div>`;
  if(tela==='agentes')return gradeAg(T);
- if(tela==='agendamentos')return `<div class="caixa">${listaC(T.filter(c=>c.inicio||c.prazo),'Nenhuma data marcada.')}</div>`;
+ if(tela==='agendamentos')return agenda(T);
+ if(tela==='relatorios')return relatorios(T);
+ if(tela==='roadmap')return roadmap(T);
+ if(tela==='objetivos')return objetivos(T);
  if(tela==='ideias')return `<form class="criar" id="ideia"><input name="t" placeholder="Anote uma ideia: entra no Backlog do projeto aberto" autocomplete="off" required><button class="p">Guardar</button></form><div class="caixa">${listaC(T.filter(c=>c.col==='backlog'),'Sem ideias guardadas.')}</div>`;
  if(tela==='arquivo')return `<div class="caixa">${(D.arquivados||[]).map(p=>`<div class="linha">${esc(p.nome)}</div>`).join('')||'<div class="vazio">Nada arquivado.</div>'}</div>`;
- if(tela!=='inicio')return '<div class="caixa vazio">Ainda não ligado. Precisa de um serviço rodando num computador.</div>';
- const n=k=>T.filter(c=>c.col===k).length;
- return `<div class="nums">${num('pasta','#2f7a46','#e0f0e2',D.projetos.length,'Projetos')}${num('alvo','#b4691c','#f6ead5',T.length,'Issues totais')}${num('raio','#b4691c','#fbeedb',n('fazendo'),'Em execução')}${num('lupa','#6a3a96','#f0e7f8',n('validar'),'Pra ti validar')}${num('certo','#2f7a46','#e0f0e2',n('feito'),'Concluídas')}<div class="num"><div style="flex:1">Progresso geral<div class="pct"><div class="linhaP"><i style="width:${T.length?n('feito')/T.length*100:0}%"></i></div>${T.length?Math.round(n('feito')/T.length*100):0}%</div></div></div></div>
- <div class="painel"><div class="pilha">${bloco('Esperando você',T.filter(c=>c.col==='validar'),'Nada para validar.')}${bloco('Sendo feito agora',T.filter(c=>c.col==='fazendo'),'Nada em andamento.')}</div><div class="caixa"><div class="cabeca">Últimas mudanças</div>${eventos(D.atividade.slice(0,12))}</div></div>`}
+ return inicio(T)}
+const intro=(t,s)=>`<div class="intro"><h2>${t}</h2><p>${s}</p></div>`;
+function roadmap(T){const et=[['Agora','sendo feito ou esperando por ti',c=>c.col==='fazendo'||c.col==='validar'],['Em seguida','já na fila',c=>c.col==='afazer'],['Depois','ideias guardadas',c=>c.col==='backlog'],['Pronto','já entregue e aprovado',c=>c.col==='feito']];
+ return `${intro('Roadmap','O caminho do projeto: o que está acontecendo, o que vem depois e o que já ficou pronto.')}<div class="rota">${et.map(([t,s,f],i)=>{const L=T.filter(f).sort((a,b)=>a.pri-b.pri);return `<section><h3><i>${i+1}</i>${t} <b>${L.length}</b></h3><small>${s}</small>${L.map(c=>`<button class="marco" data-abrir="${esc(c.id)}" data-de="${esc(c._p.slug)}">${esc(c.titulo)}</button>`).join('')||'<div class="vazio">Nada aqui.</div>'}</section>`}).join('')}</div>`}
+function objetivos(T){const g={};for(const c of T)(g[c.tag||'outros']??=[]).push(c);
+ return `${intro('Objetivos','Cada área do projeto e quanto dela já está pronta.')}<div class="alvos">${Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([t,L])=>{const f=L.filter(c=>c.col==='feito').length,pc=Math.round(f/L.length*100),falta=L.filter(c=>c.col!=='feito').sort((a,b)=>a.pri-b.pri);return `<div class="caixa solta"><h3>${esc(t[0].toUpperCase()+t.slice(1))}</h3><small>${f} de ${L.length} prontas</small><div class="pct"><div class="linhaP"><i style="width:${pc}%"></i></div>${pc}%</div>${falta.slice(0,4).map(c=>`<button class="marco" data-abrir="${esc(c.id)}" data-de="${esc(c._p.slug)}">${esc(c.titulo)}</button>`).join('')}${falta.length>4?`<small>e mais ${falta.length-4}</small>`:''}${falta.length?'':'<small>Tudo pronto.</small>'}</div>`}).join('')}</div>`}
+/* dashboard: o que precisa de ti, o que está sendo feito, o que vem depois */
+function inicio(T){const val=T.filter(c=>c.col==='validar').sort((a,b)=>a.pri-b.pri),faz=T.filter(c=>c.col==='fazendo'),fila=T.filter(c=>c.col==='afazer'),feitas=T.filter(c=>c.col==='feito').length,pc=T.length?Math.round(feitas/T.length*100):0;
+ return `${intro(val.length?`${val.length} ${val.length>1?'entregas esperam':'entrega espera'} por ti`:'Nada esperando por ti',val.length?'Abra, veja a prova e aprove ou peça ajuste.':'Quando o dev entregar algo, aparece aqui.')}
+ <div class="pedidos">${val.map(c=>`<article class="pedido" tabindex="0" data-abrir="${esc(c.id)}" data-de="${esc(c._p.slug)}">${c.img?`<img data-arte="${esc(c.img)}" alt="">`:'<div class="semimg">sem imagem</div>'}<div><h3>${esc(c.titulo)}</h3><p>${esc(c.objetivo||c.desc)}</p><span class="ver">Ver e decidir →</span></div></article>`).join('')}</div>
+ <div class="painel iguais">${bloco('Os agentes estão fazendo',faz,'Nada em andamento.')}${bloco('Na fila, ainda não começou',fila,'A fila está vazia.')}</div>
+ <div class="caixa solta">${feitas} de ${T.length} tarefas concluídas<div class="pct"><div class="linhaP"><i style="width:${pc}%"></i></div>${pc}%</div></div>`}
+function agenda(T){const abertas=T.filter(c=>c.col!=='feito'),com=abertas.filter(c=>c.inicio||c.prazo).sort((a,b)=>String(a.inicio||a.prazo).localeCompare(b.inicio||b.prazo)),dias={};
+ for(const c of com)(dias[c.inicio||c.prazo]??=[]).push(c);
+ return `${intro('Agenda','Escolha uma tarefa e um dia. No dia marcado eu a mando para o dev, desde que a sessão do gerente esteja aberta.')}
+ <form class="criar" id="marca"><select name="card" required><option value="">Qual tarefa?</option>${abertas.map(c=>`<option value="${esc(c._p.slug+'|'+c.id)}">#${+c.num} ${esc(c.titulo)}</option>`).join('')}</select><input type="date" name="dia" required><button class="p">Marcar</button></form>
+ ${Object.entries(dias).map(([d,L])=>bloco(new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'}),L,'')).join('')||'<div class="caixa vazio">Nada marcado.</div>'}`}
+function resumo(T){const n=k=>T.filter(c=>c.col===k),lin=(t,L)=>L.length?`\n${t} (${L.length}):\n`+L.map(c=>`- ${c.titulo}`).join('\n')+'\n':'';
+ return `${D.projetos.map(p=>p.nome).join(', ')}: ${n('feito').length} de ${T.length} tarefas concluídas.\n`+lin('Concluídas',n('feito'))+lin('Para validar',n('validar'))+lin('Em andamento',n('fazendo'))+lin('Na fila',n('afazer'))}
+function relatorios(T){const m={};for(const c of T){const a=c.agente||'Sem responsável';(m[a]??={f:0,a:0})[c.col==='feito'?'f':'a']++}
+ const max=Math.max(1,...Object.values(m).map(x=>x.f+x.a));
+ return `${intro('Relatórios','Quanto já foi feito, por quem, e um resumo pronto para copiar.')}
+ <div class="nums quatro">${num('certo','#2f7a46','#e0f0e2',T.filter(c=>c.col==='feito').length,'Concluídas')}${num('lupa','#6a3a96','#f0e7f8',T.filter(c=>c.col==='validar').length,'Para validar')}${num('raio','#b4691c','#fbeedb',T.filter(c=>c.col==='fazendo').length,'Em andamento')}${num('lista','#2f55a4','#e4ebf8',T.filter(c=>c.col==='afazer'||c.col==='backlog').length,'A começar')}</div>
+ <div class="painel iguais"><div class="caixa"><div class="cabeca">Tarefas por responsável</div>${Object.entries(m).sort((a,b)=>b[1].f+b[1].a-a[1].f-a[1].a).map(([n,x])=>`<div class="barra"><span>${esc(n)}</span><div><i style="width:${x.f/max*100}%"></i><i class="ab" style="width:${x.a/max*100}%"></i></div><small>${x.f} feitas · ${x.a} abertas</small></div>`).join('')}</div>
+ <div class="caixa"><div class="cabeca">Últimas mudanças</div>${eventos(D.atividade.slice(0,10))}</div></div>
+ <div class="caixa solta"><button class="p" data-copia-resumo>Copiar resumo</button><pre>${esc(resumo(T))}</pre></div>`}
 function pinta(){const ok=pronto&&!trocando,ideias=todos().filter(c=>c.col==='backlog').length,val=todos().filter(c=>c.col==='validar').length,atual=tela==='projeto'?'projetos':tela;
  $('#lado').innerHTML=`<div class="marca">${LOGO}<div>STACK<br>PROJECTS</div></div>${MENU.map(m=>m?`<button data-tela="${m[0]}" class="${atual===m[0]?'on':''}">${ico(m[2])}${m[1]}${m[0]==='ideias'&&ideias?`<span class="selo">${ideias}</span>`:''}</button>`:'<hr>').join('')}<button class="versao" id="key">${ico('camadas')}<span>STACK PROJECTS<small><span class="bola ${ok?'v':''}"></span> ${ok?'conectado':'desconectado'}</small></span></button>`;
  if(!ok){$('#pag').innerHTML=paginaChave();return}
  const d=new Date(),foco=document.activeElement?.id==='busca';
- $('#pag').innerHTML=`<header><div><h1>Central de Projetos</h1><small>Orquestração, execução e acompanhamento de projetos</small></div><label class="busca">${ico('lupa')}<input id="busca" placeholder="Buscar projetos, issues, agentes…" value="${esc(busca)}" autocomplete="off"></label><div class="data">${ico('cal')}<div><b>${d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}).replace(/\./g,'')}</b><br>${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div></div><button class="sino" data-tela="inicio" title="Pra ti validar">${ico('sino')}${val?`<i>${val}</i>`:''}</button></header>${corpoPag()}`;
+ $('#pag').innerHTML=`<header><div><h1>Central de Projetos</h1><small>Orquestração, execução e acompanhamento de projetos</small></div><label class="busca">${ico('lupa')}<input id="busca" placeholder="Buscar projetos, issues, agentes…" value="${esc(busca)}" autocomplete="off"></label><button class="data" data-tela="agendamentos" title="Abrir a agenda"><span class="folha"><small>${d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')}</small><b>${d.getDate()}</b></span><span class="quando"><b>${d.toLocaleDateString('pt-BR',{weekday:'long'}).replace(/^./,x=>x.toUpperCase())}</b><small>${d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</small></span></button><button class="sino" data-tela="inicio" title="Pra ti validar">${ico('sino')}${val?`<i>${val}</i>`:''}</button></header>${corpoPag()}`;
  if(foco){const b=$('#busca');b.focus();b.setSelectionRange(b.value.length,b.value.length)}
  pinturas();if(tela==='projeto'&&aba==='config')contexto()}
 async function contexto(){let t;try{t=window.PREVIA?PREVIA.roteiro:deb64((await gh('docs/ROTEIRO-CAP1.md',{},P().ramoDev)).content)}catch{t='Este projeto ainda não tem contexto salvo.'}
@@ -395,9 +435,10 @@ function valida(i){const f=i.closest('form')||i.parentElement,dono=f.matches('.c
 document.addEventListener('input',e=>{const i=e.target;if(i.name)i.dataset.mexeu=1;if(i.getAttribute('aria-invalid')==='true')valida(i)});
 document.addEventListener('focusout',e=>{const i=e.target;if(i.name&&i.dataset.mexeu&&i.isConnected)valida(i)});
 document.addEventListener('toggle',e=>{if(e.target.classList?.contains('mais2'))maisAberto=e.target.open},true);
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.pj'))e.target.click()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('.pj,.pedido'))e.target.click()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.closest('.nova')){e.preventDefault();pinta()}});
 document.addEventListener('click',e=>{const t=s=>e.target.closest(s);let x;
+ if(t('[data-copia-resumo]'))return navigator.clipboard?.writeText(resumo(todos())).then(()=>aviso('Resumo copiado.'),()=>aviso('Não consegui copiar.'));
  if(x=t('[data-tarefa]')){if(x.dataset.tarefa==='cancela'){x.disabled=true;return tarefa.ctrl.abort()}tarefa=null;return passos()}
  if(e.target.closest('a[href="#"]'))e.preventDefault();
  if(x=t('[data-anexo]'))return mostra(x.dataset.anexo);if(x=t('[data-sub]')){subaba=x.dataset.sub;return modal()}
@@ -425,7 +466,8 @@ document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const
  else if(f.id==='fala')enviaFala()
  else if(f.id==='edita'){editando=false;muda(`editou "${v.titulo}"`,no(aberto,k=>{const old=k.criterios||[],{crit,...r}=v;Object.assign(k,r,{estimativa:estimativa(r.estimativa),titulo:titulos(v.titulo)||k.titulo,criterios:crit.split('\n').map(s=>s.trim()).filter(Boolean).map(t=>({t,ok:!!old.find(o=>o.t===t)?.ok}))})}),aberto)}
  else if(f.id==='cfg')muda('mudou as configurações',d=>Object.assign(P(d),v));
- else if(f.id==='novoProj')adiciona(v.url)});
+ else if(f.id==='novoProj')adiciona(v.url);
+ else if(f.id==='marca'){const[s,id]=v.card.split('|'),antes=slug;slug=s;muda('agendou uma tarefa',x=>{acha(x,id).inicio=v.dia},id);slug=antes}});
 document.addEventListener('input',e=>{if(e.target.id!=='busca')return;busca=e.target.value;if(tela!=='projeto'){slug??=D.projetos[0]?.slug;tela='projeto';aba='issues';return pinta()}if(aba==='kanban'){$('.quadro').innerHTML=colunas(P());pinturas()}else pinta()});
 document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.card');if(c)e.dataTransfer.setData('text',c.dataset.id)});
 document.addEventListener('dragover',e=>{const s=e.target.closest('.col');if(s){e.preventDefault();s.classList.add('sobre')}});
