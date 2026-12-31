@@ -233,7 +233,7 @@ async function leRepo(url,sinal,passo=()=>{}){
  return {slug:r.name.toLowerCase()+'-'+Date.now().toString(36),nome:r.name,desc:r.description||'',repo:r.html_url.replace('https://',''),ramo:r.default_branch,ramoDev:dev,tec:Object.keys(ling).slice(0,4).join(', '),estado:'play',analisar:true,cards}}
 /* cria .stack-projects/ num ramo próprio: não mexe na main nem sobrescreve o que já existe */
 const PASTA=p=>({'PROJECT.md':`# ${p.nome}\n\n${p.desc||''}\n\n- Repositório: ${p.repo}\n- Ramo principal: ${p.ramo}\n- Ramo de trabalho: ${p.ramoDev}\n- Tecnologias: ${p.tec}\n`,
- 'agents.md':'# Agentes\n\nOs agentes leem PROJECT.md, workflow.md e validation.md antes de trabalhar. Cada tarefa num ramo próprio.\n',
+ 'agents.md':'# Agentes\n\nOs agentes leem PROJECT.md, workflow.md e validation.md antes de trabalhar. Cada tarefa num ramo próprio.\n\n## Economia de tokens\n- Gerente traduz o pedido do dono em instrução curta: id|estado|artefato|risco|pergunta.\n- Sem saudação, prosa ou contexto que já está no repo; aponte o caminho.\n- Subagente só para trabalho independente e longo; 1 tarefa, arquivos e critério; encerrar ao entregar ou ficar ocioso.\n- Retorno em até 8 linhas; testes em lote; sem polling; modelo barato para tarefa mecânica.\n- Só o texto lido pelo dono (cards, relatórios) é amigável.\n',
  'workflow.md':'# Fluxo\n\nBacklog > A fazer > Fazendo > Pra ti validar > Feito\n',
  'validation.md':'# Validação\n\n- Para validar: critérios marcados, testes, evidências e relatório.\n- Para concluir: aprovação humana.\n',
  'context/README.md':'Contexto do projeto.\n','history/README.md':'Histórico das entregas.\n'});
