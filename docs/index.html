@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://api.github.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src https://api.github.com">
 <meta name="robots" content="noindex"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 36 36'%3E%3Cg fill='none' stroke='%23C9964F' stroke-width='2.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M20 4L36 36H28L20 19 12 36H4L20 4z'/%3E%3Cpath d='M11 29h18'/%3E%3C/g%3E%3C/svg%3E">
 <title>STACK PROJECTS</title>
 <style>
@@ -59,7 +59,7 @@ dialog[open]{display:flex;flex-direction:column}.cab{display:flex;gap:10px;align
 .rel{display:flex;gap:8px;border:1px solid var(--b);border-radius:9px;padding:7px 10px;margin-bottom:6px;font-size:13px;background:#fff}
 .falta{background:#fdf0e0;border:1px solid var(--o);border-radius:10px;padding:9px 12px;margin:10px 0}
 .form{padding:0 22px 20px;overflow-y:auto}.form label{display:block;font-size:12px;font-weight:600;margin:9px 0}.form input,.form textarea{width:100%;font-weight:400;margin-top:3px}
-#foto{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}#foto img{max-width:96vw;max-height:94vh}
+#foto{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}#foto img,#foto video{max-width:96vw;max-height:94vh}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--e);color:var(--c);padding:11px 18px;border-radius:12px;max-width:92vw;z-index:30}
 @media(max-width:1500px){aside{width:212px}.nums{gap:8px}.num{padding:8px;gap:8px}}
 
@@ -177,7 +177,7 @@ const url=(c,ramo)=>`https://api.github.com/repos/${REPO}/contents/${c.split('/'
 async function gh(cam,op,ramo=RAMO){const r=await fetch(url(cam,ramo),{cache:'no-store',...op,headers:{Authorization:'Bearer '+chave(),Accept:'application/vnd.github+json'}});if(!r.ok){const e=new Error(motivo(r.status));e.status=r.status;throw e}return r.json()}
 /* imagens e anexos ficam no repositório privado e são buscados com a chave */
 const cache={};
-function arquivo(cam){return cache[cam]??=window.PREVIA?Promise.resolve(PREVIA.arte?.[cam]||''):fetch(url(cam,RAMO),{headers:{Authorization:'Bearer '+chave(),Accept:'application/vnd.github.raw+json'}}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(/\.png$/i.test(cam)?new Blob([b],{type:'image/png'}):/\.jpe?g$/i.test(cam)?new Blob([b],{type:'image/jpeg'}):b)).catch(()=>{delete cache[cam];return ''})}
+function arquivo(cam){return cache[cam]??=window.PREVIA?Promise.resolve(PREVIA.arte?.[cam]||''):fetch(url(cam,RAMO),{headers:{Authorization:'Bearer '+chave(),Accept:'application/vnd.github.raw+json'}}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(/\.png$/i.test(cam)?new Blob([b],{type:'image/png'}):/\.jpe?g$/i.test(cam)?new Blob([b],{type:'image/jpeg'}):/\.(mp4|webm|mov)$/i.test(cam)?new Blob([b],{type:/webm$/i.test(cam)?'video/webm':'video/mp4'}):b)).catch(()=>{delete cache[cam];return ''})}
 function pinturas(){for(const e of document.querySelectorAll('[data-arte]'))arquivo(e.dataset.arte).then(u=>{if(!u)return;if(e.tagName==='IMG')e.src=u;else e.style.backgroundImage=`url("${u}")`})}
 const ehImg=c=>/\.(png|jpe?g|webp|gif)$/i.test(c||'');
 const esq=(a,extra='')=>`<div class="esq2" style="height:${a}px;${extra}"></div>`;
@@ -386,7 +386,7 @@ document.addEventListener('input',e=>{if(e.target.name==='msg')rasc.texto=e.targ
 document.addEventListener('change',e=>{if(e.target.id==='imgFala')juntaImagens([...e.target.files])});
 document.addEventListener('keydown',e=>{if(e.target.name==='msg'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.form.requestSubmit()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tirar-img]');if(b){rasc.imgs.splice(+b.dataset.tirarImg,1);modal();focaFala()}});
-function mostra(cam){arquivo(cam).then(u=>{if(!u)return aviso('Não consegui abrir o anexo.');if(!ehImg(cam)){const a=document.createElement('a');a.href=u;a.download=cam.split('/').pop();return a.click()}const f=document.createElement('div');f.id='foto';f.innerHTML=`<img src="${esc(u)}" alt="">`;f.onclick=()=>f.remove();($('#dlg').open?$('#dlg'):document.body).append(f)})}
+function mostra(cam){arquivo(cam).then(u=>{if(!u)return aviso('Não consegui abrir o anexo.');const vid=/\.(mp4|webm|mov)$/i.test(cam);if(!ehImg(cam)&&!vid){const a=document.createElement('a');a.href=u;a.download=cam.split('/').pop();return a.click()}const f=document.createElement('div');f.id='foto';f.innerHTML=vid?`<video src="${esc(u)}" controls autoplay loop muted playsinline></video>`:`<img src="${esc(u)}" alt="">`;f.onclick=e=>{if(!vid||e.target===f)f.remove()};($('#dlg').open?$('#dlg'):document.body).append(f)})}
 let ultimo=['',0];
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('.volta'))return;const k=b.outerHTML,n=Date.now();if(k===ultimo[0]&&n-ultimo[1]<400){e.preventDefault();e.stopImmediatePropagation()}ultimo=[k,n]},true);
 /* 3. validação ao sair do campo */
